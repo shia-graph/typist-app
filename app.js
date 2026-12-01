@@ -1,13 +1,12 @@
-/************************************************************************
- * SAMANE MANAGEMENT TYPISTS - SUPABASE POWERED WEB APP
- * Full code version with safe DOM fallbacks, Jalali dates & typist profile edit
+
+************************************************************************
+ * SAMANE MANAGEMENT TYPISTS - SUPABASE POWERED WEB APP (app.js)
+ * Standalone JavaScript Engine with Secure Database Authentication
  ************************************************************************/
 
-
-// 1. Supabase Initialization with Safe non-conflicting variable name
+// ۱. تنظیمات اتصال به Supabase
 const SUPABASE_URL = 'https://irhiofmqusjpcznecmho.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlyaGlvZm1xdXNqcGN6bmVjbWhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwNDk4NDUsImV4cCI6MjEwNDYyNTg0NX0.Xu9y7K4KcQdpRQZ9YWZzJvrPAldejVcmtR-4ozHHZZ8';
-
 
 let db = null;
 function getDb() {
@@ -17,17 +16,21 @@ function getDb() {
     return db;
 }
 
-// Global State Variables
+// وضعیت‌های عمومی برنامه (Global State)
 let currentUser = null; // { type: 'admin'|'typist', data: object }
 let globalTypists = [];
 let globalReports = [];
 let globalPayments = [];
 
-// Helper: Convert Persian/Arabic numbers to English
+// ==========================================
+// توابع کمکی و تبدیل داده‌ها (Utility Functions)
+// ==========================================
+
+// تبدیل اعداد فارسی و عربی به انگلیسی
 function toEnglishDigits(str) {
     if (str === null || str === undefined) return '';
     const p = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-    const a = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+    const a = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
     let s = String(str);
     for (let i = 0; i < 10; i++) {
         s = s.replace(new RegExp(p[i], 'g'), i).replace(new RegExp(a[i], 'g'), i);
@@ -35,13 +38,32 @@ function toEnglishDigits(str) {
     return s;
 }
 
-// Helper: Format Number with commas
+// نرمال‌سازی شماره تلفن همراه (حذف فاصله‌ها، تبدیل پیش‌شماره ۹۸ به ۰)
+function normalizePhone(phone) {
+    if (!phone) return '';
+    let p = toEnglishDigits(phone).replace(/[^0-9]/g, '');
+    if (p.startsWith('0098')) p = '0' + p.substring(4);
+    else if (p.startsWith('98') && p.length === 12) p = '0' + p.substring(2);
+    else if (p.length === 10 && p.startsWith('9')) p = '0' + p;
+    return p;
+}
+
+// نرمال‌سازی کد ملی
+function normalizeNationalId(id) {
+    if (!id) return '';
+    return toEnglishDigits(id).replace(/[^0-9]/g, '').trim();
+}
+
+// فرمت اعداد با کاما
 function formatNumber(num) {
     if (!num && num !== 0) return '0';
     return Number(num).toLocaleString('fa-IR');
 }
 
-// Jalali Date Converter Engine
+// ==========================================
+// موتور تبدیل تاریخ‌های شمسی و میلادی
+// ==========================================
+
 function gregorianToJalali(gy, gm, gd) {
     const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
     let jy = (gy <= 1600) ? 0 : 979;
@@ -57,6 +79,29 @@ function gregorianToJalali(gy, gm, gd) {
     const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
     const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
     return [jy, jm, jd];
+}
+
+function jalaliToGregorian(jy, jm, jd) {
+    let sal_a, gy, gm, gd, days;
+    jy += 1595;
+    days = -355668 + (365 * jy) + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4) + jd + ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+    gy = 400 * Math.floor(days / 146097);
+    days %= 146097;
+    if (days > 36524) {
+        gy += 100 * Math.floor(--days / 36524);
+        days %= 36524;
+        if (days >= 365) days++;
+    }
+    gy += 4 * Math.floor(days / 1461);
+    days %= 1461;
+    if (days > 365) {
+        gy += Math.floor((days - 1) / 365);
+        days = (days - 1) % 365;
+    }
+    gd = days + 1;
+    sal_a = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    for (gm = 0; gm < 13 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
+    return [gy, gm, gd];
 }
 
 function getTodayJalaliString() {
@@ -76,23 +121,39 @@ function setTodayShamsi(inputId) {
 
 function formatJalali(dateInput) {
     if (!dateInput) return '---';
-    let dateObj;
     if (typeof dateInput === 'string' && (dateInput.includes('/') || dateInput.length <= 10) && !dateInput.includes('T')) {
         return toEnglishDigits(dateInput);
     }
-    dateObj = new Date(dateInput);
+    const dateObj = new Date(dateInput);
     if (isNaN(dateObj.getTime())) return '---';
-
     const [jy, jm, jd] = gregorianToJalali(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate());
     const m = jm < 10 ? '0' + jm : jm;
     const d = jd < 10 ? '0' + jd : jd;
     return `${jy}/${m}/${d}`;
 }
 
-// UI Alert Helper
+function parseDateToJsDate(dateInput) {
+    if (!dateInput) return null;
+    if (dateInput instanceof Date) return dateInput;
+    const str = toEnglishDigits(String(dateInput)).trim();
+    if (str.includes('/')) {
+        const parts = str.split('/').map(Number);
+        if (parts.length === 3 && parts[0] > 1300 && parts[0] < 1500) {
+            const [gy, gm, gd] = jalaliToGregorian(parts[0], parts[1], parts[2]);
+            return new Date(gy, gm - 1, gd);
+        }
+    }
+    const d = new Date(dateInput);
+    return isNaN(d.getTime()) ? null : d;
+}
+
+// نمایش پیام‌های اعلان سیستم
 function showAlert(message, isError = false) {
     const alertBox = document.getElementById('alertBox');
-    if (!alertBox) return;
+    if (!alertBox) {
+        alert(message);
+        return;
+    }
     alertBox.textContent = message;
     alertBox.className = `mb-4 p-4 rounded-xl shadow-sm text-sm font-medium transition-all ${
         isError ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -103,7 +164,10 @@ function showAlert(message, isError = false) {
     }, 5000);
 }
 
-// Schema Field Extractors
+// ==========================================
+// استخراج‌کننده‌های ساختار دیتابیس
+// ==========================================
+
 function getTypistName(typist) {
     if (!typist) return 'نامشخص';
     if (typist.name && typist.name.trim() !== '') return typist.name;
@@ -126,7 +190,7 @@ function getRecordPageCount(record) {
 }
 
 function getRecordDate(record) {
-    return record.created_at || record.record_date || new Date().toISOString();
+    return record.record_date || record.created_at || new Date().toISOString();
 }
 
 function isRecordBelongsToTypist(record, typistId) {
@@ -135,70 +199,56 @@ function isRecordBelongsToTypist(record, typistId) {
     return String(record.typist_id) === tid || String(record.person_id) === tid;
 }
 
-// Resilient Work Record Insert Helper (حل کامل خطای ثبت گزارش)
+// ثبت امن و بدون خطای کارکرد در دیتابیس
 async function insertWorkRecord(typistId, words, pages, title) {
     const client = getDb();
     if (!client) {
         return { success: false, error: { message: 'ارتباط با پایگاه داده برقرار نشد.' } };
     }
 
+    const todayDate = new Date().toISOString().split('T')[0];
     const nowIso = new Date().toISOString();
-
-    // Strategy 1: Standard Schema
-    const payload1 = {
+    
+    // استراتژی جامع با تکمیل تمامی فیلدهای احتمالی دیتابیس
+    const payload = {
         typist_id: typistId,
-        words_count: words,
-        page_count: pages,
-        title: title || 'گزارش کارکرد',
-        created_at: nowIso
-    };
-
-    let { error: err1 } = await client.from('work_records').insert([payload1]);
-    if (!err1) return { success: true };
-
-    console.warn('Insert Strategy 1 failed:', err1);
-
-    // Strategy 2: Alternative pages_count column
-    const payload2 = {
-        typist_id: typistId,
-        words_count: words,
-        pages_count: pages,
-        title: title || 'گزارش کارکرد',
-        created_at: nowIso
-    };
-
-    let { error: err2 } = await client.from('work_records').insert([payload2]);
-    if (!err2) return { success: true };
-
-    console.warn('Insert Strategy 2 failed:', err2);
-
-    // Strategy 3: Schema with person_id
-    const payload3 = {
         person_id: typistId,
         words_count: words,
         page_count: pages,
+        pages_count: pages,
+        quantity: words > 0 ? words : pages,
+        unit_type: words > 0 ? 'کلمه' : 'صفحه',
+        unit_rate: 0,
+        total_amount: 0,
+        record_date: todayDate,
         title: title || 'گزارش کارکرد',
         created_at: nowIso
     };
 
-    let { error: err3 } = await client.from('work_records').insert([payload3]);
-    if (!err3) return { success: true };
+    let { error } = await client.from('work_records').insert([payload]);
+    if (!error) return { success: true };
 
-    console.warn('Insert Strategy 3 failed:', err3);
+    console.warn('Primary work_record insert failed, retrying minimal payload:', error);
 
-    // Strategy 4: Minimal Payload
-    const payload4 = {
+    // استراتژی حداقلی در صورت وجود محدودیت ساختاری
+    const fallbackPayload = {
         typist_id: typistId,
-        words_count: words
+        words_count: words,
+        page_count: pages,
+        title: title || 'گزارش کارکرد',
+        created_at: nowIso
     };
 
-    let { error: err4 } = await client.from('work_records').insert([payload4]);
-    if (!err4) return { success: true };
+    const { error: fallbackErr } = await client.from('work_records').insert([fallbackPayload]);
+    if (!fallbackErr) return { success: true };
 
-    return { success: false, error: err1 || err2 || err3 || err4 };
+    return { success: false, error: error || fallbackErr };
 }
 
-// Application Initialization
+// ==========================================
+// احراز هویت امن و اتصال به دیتابیس (بدون رمز هاردکد شده)
+// ==========================================
+
 document.addEventListener('DOMContentLoaded', () => {
     checkSavedSession();
 });
@@ -223,80 +273,117 @@ function showLoginView() {
     const typistDash = document.getElementById('typistDashboard');
     const adminDash = document.getElementById('adminDashboard');
     const userHeader = document.getElementById('userInfoHeader');
-
     if (loginSec) loginSec.classList.remove('hidden');
     if (typistDash) typistDash.classList.add('hidden');
     if (adminDash) adminDash.classList.add('hidden');
     if (userHeader) userHeader.classList.add('hidden');
 }
 
-// Defensive Authentication Logic
 async function handleLogin(e) {
     if (e) e.preventDefault();
-
     const userInputEl = document.getElementById('loginUsername') || document.getElementById('username');
     const passInputEl = document.getElementById('loginPassword') || document.getElementById('password');
 
     if (!userInputEl || !passInputEl) {
-        showAlert('خطا: ورودی‌های فرم ورود یافت نشدند.', true);
+        showAlert('خطا: فیلدهای فرم ورود یافت نشدند.', true);
         return;
     }
 
-    const username = toEnglishDigits(userInputEl.value || '').trim();
-    const password = toEnglishDigits(passInputEl.value || '').trim();
+    const rawUsername = toEnglishDigits(userInputEl.value || '').trim();
+    const rawPassword = toEnglishDigits(passInputEl.value || '').trim();
 
-    if (!username || !password) {
-        showAlert('لطفا نام کاربری و رمز عبور را وارد کنید.', true);
+    if (!rawUsername || !rawPassword) {
+        showAlert('لطفاً نام کاربری و رمز عبور را وارد کنید.', true);
         return;
     }
 
-    // 1. Admin Auth Check
-    if ((username === 'admin' || username === '09127853421') && (password === 'admin123' || password === '3421')) {
-        currentUser = {
-            type: 'admin',
-            data: { name: 'مدیر سیستم', is_admin: true }
-        };
-        localStorage.setItem('typist_app_session', JSON.stringify(currentUser));
-        renderDashboard();
-        showAlert('خوش آمدید، مدیر سیستم');
+    const client = getDb();
+    if (!client) {
+        showAlert('خطا: ارتباط با سامانه دیتابیس برقرار نشد.', true);
         return;
     }
 
-    // 2. Fetch typists to authenticate
     try {
-        const client = getDb();
-        if (!client) throw new Error('عدم دسترسی به Supabase');
+        // ۱. بررسی ورود مدیر از جدول اختصاصی admin_settings
+        const { data: adminSettings, error: adminErr } = await client.from('admin_settings').select('*');
+        if (!adminErr && adminSettings && adminSettings.length > 0) {
+            const matchedAdmin = adminSettings.find(a => {
+                const adminId = toEnglishDigits(a.id || '').trim().toLowerCase();
+                const adminPass = toEnglishDigits(a.password || '').trim();
+                const userMatch = (adminId === rawUsername.toLowerCase() || adminId === 'admin');
+                const passMatch = (adminPass === rawPassword);
+                return userMatch && passMatch;
+            });
 
-        const { data: typists, error } = await client.from('typists').select('*');
-        if (error) throw error;
+            if (matchedAdmin) {
+                currentUser = {
+                    type: 'admin',
+                    data: {
+                        id: matchedAdmin.id,
+                        name: matchedAdmin.name || 'مدیر سیستم',
+                        is_admin: true
+                    }
+                };
+                localStorage.setItem('typist_app_session', JSON.stringify(currentUser));
+                renderDashboard();
+                showAlert(`خوش آمدید، ${currentUser.data.name}`);
+                return;
+            }
+        }
 
-        const typist = (typists || []).find(t => {
-            const pPhone = toEnglishDigits(t.phone || '').trim();
-            const pNational = toEnglishDigits(t.national_id || t.national_code || '').trim();
-            const pPass = toEnglishDigits(t.password || '').trim();
-            const last4 = pPhone.length >= 4 ? pPhone.slice(-4) : '';
+        // ۲. بررسی ورود تایپیست‌ها (یا ادمین‌های ثبت‌شده در typists) از جدول typists
+        const { data: typists, error: typistErr } = await client.from('typists').select('*');
+        if (typistErr) throw typistErr;
 
-            const usernameMatch = (username === pPhone || username === pNational || username === t.id);
-            const passwordMatch = (password === pPass || (last4 && password === last4) || password === '1234');
+        const normalizedInputPhone = normalizePhone(rawUsername);
+        const normalizedInputNatId = normalizeNationalId(rawUsername);
 
-            return usernameMatch && passwordMatch;
+        const matchedTypist = (typists || []).find(t => {
+            const typistPhone = normalizePhone(t.phone);
+            const typistNatId = normalizeNationalId(t.national_id || t.national_code);
+            const typistCustomPass = toEnglishDigits(t.password || '').trim();
+            const typistId = String(t.id || '').toLowerCase();
+
+            // بررسی نام کاربری با شماره موبایل، کد ملی یا شناسه
+            const usernameMatches = 
+                (typistPhone && typistPhone === normalizedInputPhone) ||
+                (typistNatId && typistNatId === normalizedInputNatId) ||
+                (typistId === rawUsername.toLowerCase()) ||
+                (toEnglishDigits(t.phone || '').trim() === rawUsername);
+
+            if (!usernameMatches) return false;
+
+            // ۴ رقم آخر شماره موبایل و کد ملی
+            const last4Phone = typistPhone.length >= 4 ? typistPhone.slice(-4) : '';
+            const last4NatId = typistNatId.length >= 4 ? typistNatId.slice(-4) : '';
+
+            // اعتبارسنجی رمز عبور: ۱) رمز دیتابیس ۲) ۴ رقم آخر تلفن ۳) ۴ رقم آخر کد ملی
+            const passwordMatches = 
+                (typistCustomPass !== '' && rawPassword === typistCustomPass) ||
+                (last4Phone !== '' && rawPassword === last4Phone) ||
+                (last4NatId !== '' && rawPassword === last4NatId);
+
+            return passwordMatches;
         });
 
-        if (typist) {
-            if (typist.is_admin) {
-                currentUser = { type: 'admin', data: typist };
+        if (matchedTypist) {
+            if (matchedTypist.is_admin) {
+                currentUser = { type: 'admin', data: matchedTypist };
             } else {
-                currentUser = { type: 'typist', data: typist };
+                currentUser = { type: 'typist', data: matchedTypist };
             }
             localStorage.setItem('typist_app_session', JSON.stringify(currentUser));
             renderDashboard();
-            showAlert(`خوش آمدید، ${getTypistName(typist)}`);
-        } else {
-            showAlert('نام کاربری یا رمز عبور اشتباه است.', true);
+            showAlert(`خوش آمدید، ${getTypistName(matchedTypist)}`);
+            return;
         }
+
+        // در صورت عدم تطابق با دیتابیس
+        showAlert('نام کاربری یا رمز عبور اشتباه است.', true);
+
     } catch (err) {
-        console.error('Login error:', err);
-        showAlert('خطا در برقراری ارتباط با پایگاه داده.', true);
+        console.error('Login process error:', err);
+        showAlert('خطا در برقراری ارتباط با پایگاه داده جهت اعتبارسنجی.', true);
     }
 }
 
@@ -304,10 +391,13 @@ function logout() {
     localStorage.removeItem('typist_app_session');
     currentUser = null;
     showLoginView();
-    showAlert('شما با موفقیت خارج شدید.');
+    showAlert('شما با موفقیت از سامانه خارج شدید.');
 }
 
-// Main Dashboard Switcher
+// ==========================================
+// جابجایی و رندر داشبوردها
+// ==========================================
+
 async function renderDashboard() {
     if (!currentUser) return showLoginView();
 
@@ -330,9 +420,10 @@ async function renderDashboard() {
     }
 }
 
-// ----------------------------------------------------------------------
-// TYPIST DASHBOARD LOGIC
-// ----------------------------------------------------------------------
+// ==========================================
+// منطق داشبورد تایپیست (Typist Dashboard)
+// ==========================================
+
 async function fetchTypistData() {
     try {
         const client = getDb();
@@ -348,14 +439,15 @@ async function fetchTypistData() {
         document.getElementById('typistWelcomeName').textContent = getTypistName(t);
         document.getElementById('typistActiveTitle').textContent = t.title || 'موضوعی اختصاص داده نشده است';
         document.getElementById('typistDeliveryDate').textContent = t.delivery_date ? formatJalali(t.delivery_date) : 'تعیین نشده';
+        
+        renderTypistDeadline(t);
 
-renderTypistDeadline(t);
         const { data: records, error } = await client.from('work_records').select('*').order('created_at', { ascending: false });
         if (error) throw error;
 
         const myRecords = (records || []).filter(r => isRecordBelongsToTypist(r, t.id));
-
         document.getElementById('typistReportsCount').textContent = `${formatNumber(myRecords.length)} گزارش`;
+
         const tbody = document.getElementById('typistReportsTable');
         tbody.innerHTML = '';
 
@@ -375,7 +467,6 @@ renderTypistDeadline(t);
             `;
             tbody.appendChild(tr);
         });
-
     } catch (err) {
         console.error('Error fetching typist data:', err);
         showAlert('خطا در دریافت اطلاعات کارکرد.', true);
@@ -386,36 +477,33 @@ function renderTypistDeadline(typist) {
     const badge = document.getElementById('typistDeadlineBadge');
     if (!badge || !typist) return;
 
-    // تاریخ تحویل نهایی (delivery_date) کلا از مبنا حذف شد
     const rawDate = typist.last_report_date || typist.updated_at || typist.created_at;
     const refDate = parseDateToJsDate(rawDate);
 
     if (!refDate) {
         badge.className = 'p-3 rounded-xl text-center text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200';
-        badge.innerHTML = `⚠️ تاریخ مبنا ثبت نشده است.<br><span class="font-normal text-[11px] mt-1 block">مهلت ۱۰ روزه ثبت گزارش کار</span>`;
+        badge.innerHTML = `⚠️ تاریخ مبنا ثبت نشده است.<span class="font-normal text-[11px] mt-1 block">مهلت ۱۰ روزه ثبت گزارش کار</span>`;
         return;
     }
 
     const now = new Date();
     const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startRef = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
-
-    let diffTime = startToday.getTime() - startRef.getTime();
-    let diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    if (diffDays < 0) diffDays = 0; // جلوگیری از اعداد منفی
+    let diffDays = Math.floor((startToday.getTime() - startRef.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) diffDays = 0;
 
     const remainingDays = 10 - diffDays;
 
     if (remainingDays > 0) {
         badge.className = 'p-3 rounded-xl text-center text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
-        badge.innerHTML = `⏳ مهلت ارسال گزارش بعدی:<br><span class="text-sm font-black mt-1 block text-emerald-900">${remainingDays} روز باقی‌مانده</span>`;
+        badge.innerHTML = `⏳ مهلت ارسال گزارش بعدی:<span class="text-sm font-black mt-1 block text-emerald-900">${remainingDays} روز باقی‌مانده</span>`;
     } else if (remainingDays === 0) {
         badge.className = 'p-3 rounded-xl text-center text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 animate-pulse';
         badge.innerHTML = `⚠️ امروز آخرین مهلت ارسال گزارش است!`;
     } else {
         const overdueDays = Math.abs(remainingDays);
         badge.className = 'p-3 rounded-xl text-center text-xs font-bold bg-red-100 text-red-800 border border-red-200 animate-pulse';
-        badge.innerHTML = `❌ تاخیر در ارائه گزارش کار:<br><span class="text-sm font-black mt-1 block text-red-900">${overdueDays} روز تاخیر دارید!</span>`;
+        badge.innerHTML = `❌ تاخیر در ارائه گزارش کار:<span class="text-sm font-black mt-1 block text-red-900">${overdueDays} روز تاخیر دارید!</span>`;
     }
 }
 
@@ -423,45 +511,39 @@ async function submitTypistReport(e) {
     e.preventDefault();
     const wordsInput = document.getElementById('reportWords').value;
     const pagesInput = document.getElementById('reportPages').value;
-
-    const words = parseInt(toEnglishDigits(wordsInput), 10);
+    const words = parseInt(toEnglishDigits(wordsInput), 10) || 0;
     const pages = pagesInput ? parseInt(toEnglishDigits(pagesInput), 10) : 0;
 
-    if (!words || words <= 0) {
-        showAlert('لطفا تعداد کلمات را معتبر وارد کنید.', true);
+    if (words <= 0 && pages <= 0) {
+        showAlert('لطفاً تعداد کلمات یا صفحات را معتبر وارد کنید.', true);
         return;
     }
 
     const t = currentUser ? currentUser.data : null;
     if (!t || !t.id) {
-        showAlert('خطا: اطلاعات مقرر یافت نشد. لطفا مجددا وارد شوید.', true);
+        showAlert('خطا: اطلاعات مقرر یافت نشد. لطفاً مجدداً وارد شوید.', true);
         return;
     }
 
     const nowIso = new Date().toISOString();
-
     try {
         const res = await insertWorkRecord(t.id, words, pages, t.title || 'گزارش کارکرد');
-
         if (!res.success) {
-            const errMsg = res.error ? (res.error.message || res.error.details || JSON.stringify(res.error)) : 'خطای نا مشخص در سرور';
+            const errMsg = res.error ? (res.error.message || res.error.details || JSON.stringify(res.error)) : 'خطای سرور';
             throw new Error(errMsg);
         }
 
-        // Update last_report_date in typists table (resets 10-day deadline)
+        // بازنشانی زمان‌سنج ۱۰ روزه گزارش
         const client = getDb();
         if (client) {
-            const { error: uErr } = await client.from('typists').update({
+            await client.from('typists').update({
                 last_report_date: nowIso
             }).eq('id', t.id);
-
-            if (uErr) console.warn('Could not update last_report_date:', uErr);
         }
 
         showAlert('گزارش کارکرد شما با موفقیت ثبت شد.');
         document.getElementById('typistReportForm').reset();
         await fetchTypistData();
-
     } catch (err) {
         console.error('Error submitting report:', err);
         showAlert(`خطا در ثبت گزارش کارکرد: ${err.message || 'مشکل در برقراری ارتباط'}`, true);
@@ -478,14 +560,12 @@ function openTypistSelfProfileModal() {
     document.getElementById('selfBankName').value = t.bank_name || '';
     document.getElementById('selfCardNumber').value = t.card_number || '';
     document.getElementById('selfPassword').value = '';
-
     openModal('typistSelfProfileModal');
 }
 
 async function saveTypistSelfProfile(e) {
     e.preventDefault();
     const t = currentUser.data;
-
     const fn = document.getElementById('selfFirstName').value.trim();
     const ln = document.getElementById('selfLastName').value.trim();
     const phone = toEnglishDigits(document.getElementById('selfPhone').value.trim());
@@ -527,9 +607,10 @@ async function saveTypistSelfProfile(e) {
     }
 }
 
-// ----------------------------------------------------------------------
-// ADMIN DASHBOARD LOGIC
-// ----------------------------------------------------------------------
+// ==========================================
+// منطق پنل مدیریت (Admin Dashboard)
+// ==========================================
+
 async function fetchAllDataForAdmin() {
     try {
         const client = getDb();
@@ -553,7 +634,6 @@ async function fetchAllDataForAdmin() {
         renderAdminTypistsTable(globalTypists);
         renderAdminPayrollTable();
         renderAdminAllRecordsTable();
-
     } catch (err) {
         console.error('Error fetching admin data:', err);
         showAlert('خطا در بارگیری داده‌های مدیریت.', true);
@@ -562,13 +642,10 @@ async function fetchAllDataForAdmin() {
 
 function renderAdminStats() {
     document.getElementById('statTotalTypists').textContent = formatNumber(globalTypists.length);
-
     const activeTasks = globalTypists.filter(t => t.title && !t.completed).length;
     document.getElementById('statActiveTasks').textContent = formatNumber(activeTasks);
-
     const totalWords = globalReports.reduce((sum, r) => sum + getRecordWordsCount(r), 0);
     document.getElementById('statTotalWords').textContent = formatNumber(totalWords);
-
     document.getElementById('statTotalReports').textContent = formatNumber(globalReports.length);
 }
 
@@ -589,36 +666,33 @@ function renderAdminTypistsTable(typistsList) {
         const wordRate = t.rate_per_word !== undefined && t.rate_per_word !== null ? t.rate_per_word : (t.default_word_rate || 15);
         const pageRate = t.page_rate !== undefined && t.page_rate !== null ? t.page_rate : (t.default_page_rate || 0);
 
-// در این تابع، بخش محاسبه مهلت تایمر بدین شکل اصلاح شد:
-let deadlineHtml = '';
-if (t.completed) {
-    deadlineHtml = `<span class="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg text-xs font-semibold">تکمیل شده</span>`;
-} else {
-    // حذف t.delivery_date از محاسبات
-    const refDate = parseDateToJsDate(t.last_report_date || t.updated_at || t.created_at);
-    if (!refDate) {
-        deadlineHtml = `<span class="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg text-xs">بدون گزارش</span>`;
-    } else {
-        const now = new Date();
-        const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const startRef = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
-        let diffDays = Math.floor((startToday.getTime() - startRef.getTime()) / (1000 * 60 * 60 * 24));
-        if (diffDays < 0) diffDays = 0;
-
-        const rem = 10 - diffDays;
-
-        if (rem > 0) {
-            deadlineHtml = `<span class="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-xs font-bold">${rem} روز مهلت</span>`;
-        } else if (rem === 0) {
-            deadlineHtml = `<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-lg text-xs font-bold">امروز مهلت</span>`;
+        let deadlineHtml = '';
+        if (t.completed) {
+            deadlineHtml = `<span class="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg text-xs font-semibold">تکمیل شده</span>`;
         } else {
-            deadlineHtml = `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${Math.abs(rem)} روز تاخیر!</span>`;
+            const refDate = parseDateToJsDate(t.last_report_date || t.updated_at || t.created_at);
+            if (!refDate) {
+                deadlineHtml = `<span class="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg text-xs">بدون گزارش</span>`;
+            } else {
+                const now = new Date();
+                const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const startRef = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+                let diffDays = Math.floor((startToday.getTime() - startRef.getTime()) / (1000 * 60 * 60 * 24));
+                if (diffDays < 0) diffDays = 0;
+                const rem = 10 - diffDays;
+
+                if (rem > 0) {
+                    deadlineHtml = `<span class="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-lg text-xs font-bold">${rem} روز مهلت</span>`;
+                } else if (rem === 0) {
+                    deadlineHtml = `<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-lg text-xs font-bold">امروز مهلت</span>`;
+                } else {
+                    deadlineHtml = `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${Math.abs(rem)} روز تاخیر!</span>`;
+                }
+            }
         }
-    }
-}
+
         const passStr = t.password || (t.phone && t.phone.length >= 4 ? t.phone.slice(-4) : '---');
         const newTaskBtn = t.completed ? `<button onclick="openNewTaskModal('${t.id}')" title="ارجاع کار جدید" class="px-2.5 py-1 text-xs rounded-lg bg-blue-100 text-blue-800 hover:bg-blue-200">+ کار جدید</button>` : '';
-
         const cleanPhone = toEnglishDigits(t.phone || '').trim();
 
         tr.innerHTML = `
@@ -686,14 +760,12 @@ function renderAdminPayrollTable() {
         const myRecords = globalReports.filter(r => isRecordBelongsToTypist(r, t.id));
         const totalWords = myRecords.reduce((sum, r) => sum + getRecordWordsCount(r), 0);
         const totalPages = myRecords.reduce((sum, r) => sum + getRecordPageCount(r), 0);
-
         const wordRate = Number(t.rate_per_word !== undefined && t.rate_per_word !== null ? t.rate_per_word : (t.default_word_rate || 15));
         const pageRate = Number(t.page_rate !== undefined && t.page_rate !== null ? t.page_rate : (t.default_page_rate || 0));
 
         const myPayments = globalPayments.filter(p => String(p.typist_id) === String(t.id));
         const totalPaid = myPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
-             // محاسبه انحصاری کارکرد (یا کلمه یا صفحه برای هر گزارش)
         let grossAmount = 0;
         myRecords.forEach(r => {
             const w = getRecordWordsCount(r);
@@ -703,18 +775,21 @@ function renderAdminPayrollTable() {
             else if (w > 0) grossAmount += w * wordRate;
             else grossAmount += p * pageRate;
         });
+
         const netPayable = grossAmount - totalPaid;
 
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
-
         tr.innerHTML = `
             <td class="px-4 py-3 font-bold text-slate-800">${getTypistName(t)}</td>
             <td class="px-4 py-3 text-xs font-mono">
                 <div>شبا: ${t.sheba_number || t.iban || '---'}</div>
                 <div class="text-slate-400 mt-1">کدملی: ${getTypistNationalId(t)}</div>
             </td>
-            <td class="px-4 py-3 font-semibold text-indigo-600 text-xs">${formatNumber(totalWords)} کلمه<br><span class="text-slate-500 font-normal">${formatNumber(totalPages)} صفحه</span></td>
+            <td class="px-4 py-3 font-semibold text-indigo-600 text-xs">
+                ${formatNumber(totalWords)} کلمه
+                <span class="text-slate-500 font-normal">(${formatNumber(totalPages)} صفحه)</span>
+            </td>
             <td class="px-4 py-3 text-xs font-mono">${formatNumber(wordRate)} / ${formatNumber(pageRate)}</td>
             <td class="px-4 py-3 font-semibold text-emerald-700 text-xs">${formatNumber(grossAmount)} ریال</td>
             <td class="px-4 py-3 font-semibold text-rose-600 text-xs">${formatNumber(totalPaid)} ریال</td>
@@ -742,7 +817,6 @@ function renderAdminAllRecordsTable() {
         const typist = globalTypists.find(t => isRecordBelongsToTypist(r, t.id));
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
-
         tr.innerHTML = `
             <td class="px-4 py-3 text-xs font-mono dir-ltr text-right">${formatJalali(getRecordDate(r))}</td>
             <td class="px-4 py-3 font-medium text-slate-800">${typist ? getTypistName(typist) : 'مقرر حذف شده'}</td>
@@ -764,26 +838,33 @@ function switchAdminTab(tabName) {
     tabs.forEach(t => {
         const btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
         const content = document.getElementById(`admin${t.charAt(0).toUpperCase() + t.slice(1)}Tab`);
-        if (t === tabName) {
-            btn.className = 'flex-1 py-3 px-4 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition';
-            content.classList.remove('hidden');
-        } else {
-            btn.className = 'flex-1 py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition';
-            content.classList.add('hidden');
+        if (btn && content) {
+            if (t === tabName) {
+                btn.className = 'flex-1 py-3 px-4 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition';
+                content.classList.remove('hidden');
+            } else {
+                btn.className = 'flex-1 py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition';
+                content.classList.add('hidden');
+            }
         }
     });
 }
 
+// توابع مدیریت مودال‌ها
 function openModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.remove('hidden');
 }
+
 function closeModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.add('hidden');
 }
 
-// Modal Handlers: Add / Edit Typist
+// ==========================================
+// عملیات افزودن / ویرایش / حذف تایپیست
+// ==========================================
+
 function openAddTypistModal() {
     document.getElementById('typistModalTitle').textContent = 'افزودن مقرر جدید';
     document.getElementById('editTypistId').value = '';
@@ -810,7 +891,6 @@ function openEditTypistModal(id) {
     document.getElementById('typistRatePage').value = t.page_rate !== undefined ? t.page_rate : 0;
     document.getElementById('typistSheba').value = t.sheba_number || t.iban || '';
     document.getElementById('typistPassword').value = t.password || '';
-
     openModal('typistModal');
 }
 
@@ -828,6 +908,7 @@ async function saveTypist(e) {
     const sheba = toEnglishDigits(document.getElementById('typistSheba').value.trim());
     const customPass = toEnglishDigits(document.getElementById('typistPassword').value.trim());
 
+    // در صورتی که رمز دستی وارد نشده باشد، ۴ رقم آخر شماره موبایل به صورت خودکار به عنوان پیش‌فرض در دیتابیس ثبت می‌شود
     const defaultPass = phone.length >= 4 ? phone.slice(-4) : '1234';
     const finalPassword = customPass || defaultPass;
 
@@ -878,7 +959,6 @@ async function toggleTaskCompletion(id, completedStatus) {
             completed: completedStatus,
             completed_at: completedStatus ? new Date().toISOString() : null
         };
-
         const client = getDb();
         const { error } = await client.from('typists').update(updatePayload).eq('id', id);
         if (error) throw error;
@@ -891,10 +971,10 @@ async function toggleTaskCompletion(id, completedStatus) {
     }
 }
 
-// Modal Handlers: Assign New Task
 function openNewTaskModal(id) {
     const t = globalTypists.find(item => String(item.id) === String(id));
     if (!t) return;
+
     document.getElementById('newTaskId').value = t.id;
     document.getElementById('newTaskTitle').value = '';
     document.getElementById('newTaskDeliveryDate').value = getTodayJalaliString();
@@ -915,12 +995,12 @@ async function saveNewTask(e) {
             delivery_date: deliveryDate,
             completed: false,
             completed_at: null,
-            last_report_date: nowIso, // زمان‌سنج ۱۰ روزه دقیقاً از همین لحظه ارجاع کار جدید شروع می‌شود
+            last_report_date: nowIso, // بازنشانی زمان‌سنج ۱۰ روزه
             updated_at: nowIso
         }).eq('id', id);
 
         if (error) throw error;
-        
+
         showAlert('موضوع کار جدید ارجاع داده شد و زمان‌سنج گزارش‌دهی بازنشانی گردید.');
         closeModal('newTaskModal');
         await fetchAllDataForAdmin();
@@ -932,11 +1012,11 @@ async function saveNewTask(e) {
 
 async function deleteTypist(id) {
     if (!confirm('آیا از حذف این مقرر و تمامی سوابق او مطمئن هستید؟')) return;
-
     try {
         const client = getDb();
         const { error } = await client.from('typists').delete().eq('id', id);
         if (error) throw error;
+
         showAlert('مقرر حذف شد.');
         await fetchAllDataForAdmin();
     } catch (err) {
@@ -945,7 +1025,10 @@ async function deleteTypist(id) {
     }
 }
 
-// Modal Handlers: Manual Work Record Entry
+// ==========================================
+// ثبت کارکرد دستی و تسویه‌حساب
+// ==========================================
+
 function openManualRecordModal() {
     const select = document.getElementById('manualTypistSelect');
     select.innerHTML = globalTypists.map(t => `<option value="${t.id}">${getTypistName(t)} (${t.phone || ''})</option>`).join('');
@@ -956,7 +1039,7 @@ function openManualRecordModal() {
 async function saveManualRecord(e) {
     e.preventDefault();
     const typistId = document.getElementById('manualTypistSelect').value;
-    const words = parseInt(toEnglishDigits(document.getElementById('manualWords').value), 10);
+    const words = parseInt(toEnglishDigits(document.getElementById('manualWords').value), 10) || 0;
     const pages = parseInt(toEnglishDigits(document.getElementById('manualPages').value), 10) || 0;
     const title = document.getElementById('manualTitle').value.trim() || 'ثبت دستی ادمین';
 
@@ -965,7 +1048,6 @@ async function saveManualRecord(e) {
 
     try {
         const res = await insertWorkRecord(typistId, words, pages, title || (typist ? typist.title : 'ثبت دستی'));
-
         if (!res.success) {
             const errMsg = res.error ? (res.error.message || res.error.details || JSON.stringify(res.error)) : 'خطا در دیتابیس';
             throw new Error(errMsg);
@@ -991,6 +1073,7 @@ async function deleteWorkRecord(id) {
         const client = getDb();
         const { error } = await client.from('work_records').delete().eq('id', id);
         if (error) throw error;
+
         showAlert('گزارش کار حذف شد.');
         await fetchAllDataForAdmin();
     } catch (err) {
@@ -999,7 +1082,6 @@ async function deleteWorkRecord(id) {
     }
 }
 
-// Settlement Action
 async function settleTypistPayroll(typistId, netPayable) {
     if (netPayable <= 0) {
         showAlert('مبلغ قابل پرداختی وجود ندارد (کارکرد صفر یا تسویه شده است).', true);
@@ -1026,7 +1108,10 @@ async function settleTypistPayroll(typistId, netPayable) {
     }
 }
 
-// SMS LOGIC
+// ==========================================
+// ارسال پیامک و اطلاع‌رسانی
+// ==========================================
+
 function openSmsModal() {
     document.getElementById('smsText').value = '';
     document.getElementById('smsResultArea').classList.add('hidden');
@@ -1038,7 +1123,6 @@ function getTargetTypists() {
     if (target === 'overdue') {
         return globalTypists.filter(t => {
             if (t.completed) return false;
-            // حذف delivery_date از شرط تاخیر
             const refDate = parseDateToJsDate(t.last_report_date || t.updated_at || t.created_at);
             if (!refDate) return true;
             const now = new Date();
@@ -1054,7 +1138,7 @@ function getTargetTypists() {
 function sendSmsAction() {
     const text = document.getElementById('smsText').value.trim();
     if (!text) {
-        showAlert('لطفا متن پیامک را وارد کنید.', true);
+        showAlert('لطفاً متن پیامک را وارد کنید.', true);
         return;
     }
 
@@ -1070,7 +1154,6 @@ function sendSmsAction() {
 
     const smsUrl = `sms:${phoneNumbers.join(',')}?body=${encodeURIComponent(text)}`;
     window.location.href = smsUrl;
-
     renderSmsRecipientsList(typists, text);
     showAlert(`دستور ارسال پیامک برای ${phoneNumbers.length} شماره فراخوانی شد.`);
 }
@@ -1094,7 +1177,6 @@ function renderSmsRecipientsList(typists, text) {
         `;
         container.appendChild(div);
     });
-
     resultArea.classList.remove('hidden');
 }
 
@@ -1112,16 +1194,18 @@ function copySmsNumbers() {
     const numbersText = phoneNumbers.join('\n');
     navigator.clipboard.writeText(numbersText).then(() => {
         showAlert(`${phoneNumbers.length} شماره موبایل در حافظه کپی شد.`);
-    }).catch(err => {
+    }).catch(() => {
         showAlert('خطا در کپی کردن شماره‌ها.', true);
     });
 }
 
-// BANK EXCEL EXPORT (.xlsx) - Solves Leading Zero & Conversion Prompts
+// ==========================================
+// خروجی اکسل و پشتیبان‌گیری
+// ==========================================
+
 function exportBankCSV() {
-    if (typeof globalTypists === 'undefined' || globalTypists.length === 0) {
-        if (typeof showAlert === 'function') showAlert('هیچ داده‌ای برای خروجی موجود نیست.', true);
-        else showAlert('هیچ داده‌ای برای خروجی موجود نیست.', true);
+    if (globalTypists.length === 0) {
+        showAlert('هیچ داده‌ای برای خروجی موجود نیست.', true);
         return;
     }
 
@@ -1130,38 +1214,29 @@ function exportBankCSV() {
     let currentRowIndex = 1;
 
     globalTypists.forEach((t) => {
-        const myRecords = typeof globalReports !== 'undefined' 
-            ? globalReports.filter(r => typeof isRecordBelongsToTypist === 'function' ? isRecordBelongsToTypist(r, t.id) : (r.typist_id === t.id || r.person_id === t.id))
-            : [];
-        
-        const totalWords = myRecords.reduce((sum, r) => sum + (typeof getRecordWordsCount === 'function' ? getRecordWordsCount(r) : Number(r.words_count || 0)), 0);
-        const totalPages = myRecords.reduce((sum, r) => sum + (typeof getRecordPageCount === 'function' ? getRecordPageCount(r) : Number(r.page_count || r.pages_count || r.quantity || 0)), 0);
-
+        const myRecords = globalReports.filter(r => isRecordBelongsToTypist(r, t.id));
         const wordRate = Number(t.rate_per_word !== undefined && t.rate_per_word !== null ? t.rate_per_word : (t.default_word_rate || 15));
         const pageRate = Number(t.page_rate !== undefined && t.page_rate !== null ? t.page_rate : (t.default_page_rate || 0));
 
-        const myPayments = typeof globalPayments !== 'undefined'
-            ? globalPayments.filter(p => String(p.typist_id) === String(t.id))
-            : [];
+        const myPayments = globalPayments.filter(p => String(p.typist_id) === String(t.id));
         const totalPaid = myPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-        
-            // محاسبه انحصاری کارکرد برای خروجی بانک
+
         let grossAmount = 0;
         myRecords.forEach(r => {
-            const w = typeof getRecordWordsCount === 'function' ? getRecordWordsCount(r) : Number(r.words_count || 0);
-            const p = typeof getRecordPageCount === 'function' ? getRecordPageCount(r) : Number(r.page_count || r.pages_count || r.quantity || 0);
+            const w = getRecordWordsCount(r);
+            const p = getRecordPageCount(r);
             if (w > 0 && wordRate > 0) grossAmount += w * wordRate;
             else if (p > 0 && pageRate > 0) grossAmount += p * pageRate;
             else if (w > 0) grossAmount += w * wordRate;
             else grossAmount += p * pageRate;
         });
-        const netPayable = grossAmount - totalPaid;
 
+        const netPayable = grossAmount - totalPaid;
         if (netPayable > 0) {
-            const typistNameStr = typeof getTypistName === 'function' ? getTypistName(t) : (t.name || (t.first_name + ' ' + (t.last_name || '')));
+            const typistNameStr = getTypistName(t);
             const fn = t.first_name || typistNameStr.split(' ')[0] || '';
             const ln = t.last_name || typistNameStr.split(' ').slice(1).join(' ') || '';
-            const natId = String(typeof getTypistNationalId === 'function' ? getTypistNationalId(t) : (t.national_id || t.national_code || ''));
+            const natId = String(getTypistNationalId(t));
             const phone = String(t.phone || '');
             const sheba = String(t.sheba_number || t.iban || '');
 
@@ -1178,52 +1253,32 @@ function exportBankCSV() {
     });
 
     if (rows.length <= 1) {
-        if (typeof showAlert === 'function') showAlert('تمامی مقرر‌ها تسویه شده‌اند و هیچ شخصی برای پرداختی بانک موجود نیست.', true);
-        else showAlert('تمامی مقرر‌ها تسویه شده‌اند و هیچ شخصی برای پرداختی بانک موجود نیست.', true);
+        showAlert('تمامی مقرر‌ها تسویه شده‌اند و هیچ شخصی برای پرداختی بانک موجود نیست.', true);
         return;
     }
 
-    // ساخت فایل واقعی اکسل (.xlsx) با SheetJS
     if (typeof XLSX !== 'undefined') {
         const ws = XLSX.utils.aoa_to_sheet(rows);
-        
-        // تنظیم ستون‌های کد ملی، شماره تماس و شماره شبا به فرمت متن جهت حفظ صفر اول
         const range = XLSX.utils.decode_range(ws['!ref']);
         for (let R = range.s.r + 1; R <= range.e.r; ++R) {
             [3, 4, 5].forEach(C => {
                 const cellRef = XLSX.utils.encode_cell({ r: R, c: C });
                 if (ws[cellRef]) {
-                    ws[cellRef].t = 's'; // Force Text Format
+                    ws[cellRef].t = 's'; // فرمت متنی برای حفظ صفر اول
                     ws[cellRef].z = '@';
                 }
             });
         }
-        
-        // راست‌به‌چپ کردن شیت اکسل
+
         if (!ws['!views']) ws['!views'] = [];
         ws['!views'].push({ RTL: true });
 
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "لیست تسویه");
-        const dateStr = typeof getTodayJalaliString === 'function' ? getTodayJalaliString().replace(/\//g, '-') : getJalaliDate().replace(/\//g, '-');
+        const dateStr = getTodayJalaliString().replace(/\//g, '-');
         XLSX.writeFile(wb, `Bank_Payments_${dateStr}.xlsx`);
     } else {
-        // روش پشتیبان CSV با فرمول متن اکسل ="0912..."
-        let csvContent = '\uFEFF';
-        csvContent += headers.join(',') + '\n';
-        for (let i = 1; i < rows.length; i++) {
-            const r = rows[i];
-            csvContent += `${r[0]},"${r[1]}","${r[2]}",="${r[3]}",="${r[4]}",="${r[5]}",${r[6]}\n`;
-        }
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.setAttribute('href', url);
-        const dateStr = typeof getTodayJalaliString === 'function' ? getTodayJalaliString().replace(/\//g, '-') : getJalaliDate().replace(/\//g, '-');
-        link.setAttribute('download', `Bank_Payments_${dateStr}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        showAlert('کتابخانه ساخت اکسل در دسترس نیست.', true);
     }
 }
 
@@ -1235,7 +1290,6 @@ async function downloadBackupJSON() {
             work_records: globalReports,
             payments: globalPayments
         };
-
         const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1244,51 +1298,9 @@ async function downloadBackupJSON() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-
-        showAlert('پشتیبان‌گیری JSON انجام شد.');
+        showAlert('پشتیبان‌گیری با فرمت JSON با موفقیت دریافت شد.');
     } catch (err) {
         console.error('Error downloading backup:', err);
         showAlert('خطا در دریافت فایل پشتیبان.', true);
     }
-}
-// مبدل تاریخ شمسی به میلادی برای محاسبه ریاضی روزها
-function jalaliToGregorian(jy, jm, jd) {
-    let sal_a, gy, gm, gd, days;
-    jy += 1595;
-    days = -355668 + (365 * jy) + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4) + jd + ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
-    gy = 400 * Math.floor(days / 146097);
-    days %= 146097;
-    if (days > 36524) {
-        gy += 100 * Math.floor(--days / 36524);
-        days %= 36524;
-        if (days >= 365) days++;
-    }
-    gy += 4 * Math.floor(days / 1461);
-    days %= 1461;
-    if (days > 365) {
-        gy += Math.floor((days - 1) / 365);
-        days = (days - 1) % 365;
-    }
-    gd = days + 1;
-    sal_a = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    for (gm = 0; gm < 13 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
-    return [gy, gm, gd];
-}
-
-// پارسر هوشمند تاریخ (پشتیبانی کامل از فرمت‌های شمسی 1403/01/15 و میلادی ISO)
-function parseDateToJsDate(dateInput) {
-    if (!dateInput) return null;
-    if (dateInput instanceof Date) return dateInput;
-
-    const str = toEnglishDigits(String(dateInput)).trim();
-    if (str.includes('/')) {
-        const parts = str.split('/').map(Number);
-        if (parts.length === 3 && parts[0] > 1300 && parts[0] < 1500) {
-            const [gy, gm, gd] = jalaliToGregorian(parts[0], parts[1], parts[2]);
-            return new Date(gy, gm - 1, gd);
-        }
-    }
-    
-    const d = new Date(dateInput);
-    return isNaN(d.getTime()) ? null : d;
 }
