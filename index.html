@@ -93,6 +93,10 @@
                     <h3 class="text-md font-bold text-slate-800 mb-4 border-b pb-2">ثبت گزارش جدید</h3>
                     <form id="typistReportForm" onsubmit="submitTypistReport(event)" class="space-y-4">
                         <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">موضوع گزارش</label>
+                            <input type="text" id="reportTitleInput" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-medium" placeholder="عنوان کار (مثال: سال 89 جلسه ۳۰ تا ۶۵)">
+                        </div>
+                        <div>
                             <label class="block text-sm font-bold text-slate-700 mb-1">تعداد کلمات <span class="text-red-500">*</span></label>
                             <input type="text" inputmode="numeric" id="reportWords" class="w-full border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 outline-none dir-ltr font-mono text-left" placeholder="مثال: 4500" required>
                         </div>
@@ -152,6 +156,10 @@
             <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
                 <button onclick="openAddTypistModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm">+ مقرر جدید</button>
                 <button onclick="openManualRecordModal()" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm">ثبت کارکرد دستی</button>
+                <button onclick="openProjectManagerModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    مدیریت پروژه‌ها
+                </button>
                 <button onclick="openSmsModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition shadow-sm flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
                     ارسال پیامک گروهی
@@ -166,7 +174,7 @@
 
             <!-- Tabs Container -->
             <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                <!-- Tab Navigation Headers (اضافه شدن تب پنجم: گزارش بر اساس موضوع) -->
+                <!-- Tab Navigation Headers -->
                 <div class="flex border-b border-slate-100 bg-slate-50 overflow-x-auto">
                     <button id="tabTypistsBtn" onclick="switchAdminTab('typists')" class="flex-1 py-3 px-4 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition whitespace-nowrap">لیست مقرر‌ها</button>
                     <button id="tabPayrollBtn" onclick="switchAdminTab('payroll')" class="flex-1 py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap">مالی و تسویه‌حساب</button>
@@ -174,7 +182,7 @@
                     <button id="tabAggregatedBtn" onclick="switchAdminTab('aggregated')" class="flex-1 py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap">گزارش‌های تجمیعی</button>
                     <button id="tabTopicsBtn" onclick="switchAdminTab('topics')" class="flex-1 py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition whitespace-nowrap flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                        گزارش بر اساس موضوع
+                        گزارش بر اساس موضوع / پروژه
                     </button>
                 </div>
 
@@ -251,10 +259,10 @@
                                 <tr>
                                     <th class="px-4 py-3 font-bold text-right">تاریخ و زمان</th>
                                     <th class="px-4 py-3 font-bold">مقرر</th>
-                                    <th class="px-4 py-3 font-bold">موضوع</th>
+                                    <th class="px-4 py-3 font-bold">موضوع کارکرد</th>
                                     <th class="px-4 py-3 font-bold">کلمات</th>
                                     <th class="px-4 py-3 font-bold">صفحات</th>
-                                    <th class="px-4 py-3 font-bold text-center">حذف</th>
+                                    <th class="px-4 py-3 font-bold text-center">عملیات</th>
                                 </tr>
                             </thead>
                             <tbody id="adminAllRecordsTable" class="divide-y divide-slate-100"></tbody>
@@ -289,17 +297,16 @@
                     </div>
                 </div>
 
-                <!-- 5. Topic-Based Reports Tab (تب جدید: گزارش بر اساس موضوع) -->
+                <!-- 5. Topic & Project Reports Tab -->
                 <div id="adminTopicsTab" class="hidden p-0">
-                    <!-- Filters & Search Bar -->
                     <div class="p-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 mb-1">جستجوی موضوع پروژه</label>
-                                <input type="text" id="topicsSearchInput" oninput="renderAdminTopicsTable()" placeholder="مثال: سال ۸۹، جلسه ۱۲..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">جستجوی موضوع / جلسه</label>
+                                <input type="text" id="topicsSearchInput" oninput="renderAdminTopicsTable()" placeholder="مثال: سال 89، جلسه ۳۰..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 mb-1">فیلتر مقرر / تایپیست</label>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">فیلتر مقرر</label>
                                 <select id="topicsTypistFilter" onchange="renderAdminTopicsTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
                                     <option value="">همه مقررها</option>
                                 </select>
@@ -339,7 +346,7 @@
                             <thead class="text-xs text-slate-500 bg-slate-50 uppercase">
                                 <tr>
                                     <th class="px-4 py-3 font-bold">ردیف</th>
-                                    <th class="px-4 py-3 font-bold">موضوع کار / پروژه</th>
+                                    <th class="px-4 py-3 font-bold">موضوع کار / جلسه</th>
                                     <th class="px-4 py-3 font-bold">مقرر(های) همکار</th>
                                     <th class="px-4 py-3 font-bold">تعداد گزارشات</th>
                                     <th class="px-4 py-3 font-bold">مجموع کلمات</th>
@@ -357,6 +364,93 @@
     </main>
 
     <!-- MODALS -->
+
+    <!-- Project Manager Modal (مدیریت پروژه‌ها) -->
+    <div id="projectManagerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-base font-black text-slate-800">مدیریت پروژه‌ها (مانند اصول، فقه و...)</h3>
+                <button onclick="closeModal('projectManagerModal')" class="text-slate-400 hover:text-red-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <form onsubmit="saveNewProject(event)" class="flex gap-2">
+                    <input type="text" id="newProjectTitleInput" placeholder="عنوان پروژه جدید (مثال: پروژه اصول)" class="flex-grow border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none" required>
+                    <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap shadow-sm">+ افزودن پروژه</button>
+                </form>
+                <div>
+                    <h4 class="text-xs font-bold text-slate-500 mb-2">لیست پروژه‌های فعال دیتابیس:</h4>
+                    <div id="projectsListContainer" class="max-h-56 overflow-y-auto space-y-2"></div>
+                </div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-100 text-left">
+                <button type="button" onclick="closeModal('projectManagerModal')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-xl text-xs transition">بستن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Topic Modal (ابزار تغییر نام دسته‌جمعی عنوان در کل دیتابیس) -->
+    <div id="renameTopicModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-base font-black text-slate-800">ویرایش و همگام‌سازی نام موضوع</h3>
+                <button onclick="closeModal('renameTopicModal')" class="text-slate-400 hover:text-red-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form onsubmit="handleBatchRenameTopic(event)" class="p-5 space-y-4">
+                <input type="hidden" id="renameOldTopicTitle">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">عنوان فعلی</label>
+                    <div id="renameOldTopicDisplay" class="bg-slate-100 p-2.5 rounded-xl text-xs font-bold text-slate-700"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">عنوان جدید و اصلاح‌شده <span class="text-red-500">*</span></label>
+                    <input type="text" id="renameNewTopicInput" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-bold" required placeholder="مثال: سال 89 جلسه ۳۰ تا ۶۵">
+                </div>
+                <p class="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl leading-relaxed">
+                    با تایید، این عنوان به صورت خودکار در تمام سوابق ثبت‌شده قبلی در جدول کارکردها (work_records) و در مشخصات مقررها به‌روزرسانی خواهد شد.
+                </p>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition">اعمال در تمام دیتابیس</button>
+                    <button type="button" onclick="closeModal('renameTopicModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">انصراف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Single Work Record Modal -->
+    <div id="editRecordModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-base font-black text-slate-800">ویرایش گزارش کارکرد</h3>
+                <button onclick="closeModal('editRecordModal')" class="text-slate-400 hover:text-red-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form onsubmit="saveEditRecord(event)" class="p-5 space-y-4">
+                <input type="hidden" id="editRecordId">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">موضوع گزارش</label>
+                    <input type="text" id="editRecordTitle" class="w-full border p-2.5 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">تعداد کلمات</label>
+                    <input type="text" inputmode="numeric" id="editRecordWords" class="w-full border p-2.5 rounded-xl text-sm font-mono dir-ltr text-left outline-none" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">تعداد صفحات</label>
+                    <input type="text" inputmode="numeric" id="editRecordPages" class="w-full border p-2.5 rounded-xl text-sm font-mono dir-ltr text-left outline-none">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition">ذخیره تغییرات</button>
+                    <button type="button" onclick="closeModal('editRecordModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">انصراف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Add/Edit Typist Modal -->
     <div id="typistModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
@@ -376,8 +470,14 @@
                     
                     <div class="md:col-span-2 bg-indigo-50 p-4 rounded-xl border border-indigo-100 space-y-4">
                         <div>
+                            <label class="block text-xs font-bold text-indigo-800 mb-1">پروژه مربوطه</label>
+                            <select id="typistProjectSelect" onchange="applyProjectTitleToInput()" class="w-full border border-indigo-200 p-2.5 rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                                <option value="">(انتخاب یا ورود دستی موضوع)</option>
+                            </select>
+                        </div>
+                        <div>
                             <label class="block text-xs font-bold text-indigo-800 mb-1">موضوع کار / پروژه فعال</label>
-                            <input type="text" id="typistProjectTitle" class="w-full border border-indigo-200 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500" placeholder="مثال: فایل صوتی جلسه ۱۲">
+                            <input type="text" id="typistProjectTitle" class="w-full border border-indigo-200 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500" placeholder="مثال: پروژه اصول - سال 89 جلسه ۳۰ تا ۶۵">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-indigo-800 mb-1">تاریخ تحویل (شمسی)</label>
@@ -390,7 +490,7 @@
                     <div><label class="block text-xs font-bold text-slate-700 mb-1">نرخ هر کلمه (ریال)</label><input type="text" inputmode="numeric" id="typistRateWord" class="w-full border p-2.5 rounded-xl text-sm dir-ltr text-left font-mono" value="15"></div>
                     <div><label class="block text-xs font-bold text-slate-700 mb-1">نرخ هر صفحه (ریال)</label><input type="text" inputmode="numeric" id="typistRatePage" class="w-full border p-2.5 rounded-xl text-sm dir-ltr text-left font-mono" value="0"></div>
                     <div class="md:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">شماره شبا</label><input type="text" id="typistSheba" class="w-full border p-2.5 rounded-xl text-sm dir-ltr text-left font-mono" placeholder="IR..."></div>
-                    <div class="md:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور اختصاصی (اختیاری)</label><input type="text" id="typistPassword" class="w-full border p-2.5 rounded-xl text-sm dir-ltr text-left font-mono" placeholder="در صورت خالی بودن، 4 رقم آخر موبایل"><p class="text-[10px] text-slate-400 mt-1">جهت ورود مقرر استفاده می‌شود.</p></div>
+                    <div class="md:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور اختصاصی (اختیاری)</label><input type="text" id="typistPassword" class="w-full border p-2.5 rounded-xl text-sm dir-ltr text-left font-mono" placeholder="در صورت خالی بودن، 4 رقم آخر موبایل"></div>
                 </div>
                 <div class="pt-4 border-t border-slate-100 flex gap-3">
                     <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition">ذخیره اطلاعات</button>
@@ -413,7 +513,7 @@
                 <input type="hidden" id="newTaskId">
                 <div>
                     <label class="block text-sm font-bold text-slate-700 mb-1">موضوع کار جدید</label>
-                    <input type="text" id="newTaskTitle" class="w-full border border-slate-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500" required placeholder="مثال: تایپ فایل صوتی سمینار">
+                    <input type="text" id="newTaskTitle" class="w-full border border-slate-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500" required placeholder="مثال: سال 89 جلسه ۳۰ تا ۶۵">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-slate-700 mb-1">تاریخ تحویل (شمسی)</label>
@@ -422,7 +522,6 @@
                         <button type="button" onclick="setTodayShamsi('newTaskDeliveryDate')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded-xl text-xs font-bold transition">امروز</button>
                     </div>
                 </div>
-                <p class="text-xs text-amber-600 bg-amber-50 p-2 rounded-lg leading-relaxed">ثبت این فرم باعث فعال شدن مجدد پروژه مقرر و شروع مجدد مهلت ۱۰ روزه ارسال گزارش می‌گردد.</p>
                 <div class="pt-4 flex gap-3">
                     <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition">ارجاع کار</button>
                     <button type="button" onclick="closeModal('newTaskModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition">انصراف</button>
@@ -440,9 +539,9 @@
             </div>
             <form id="manualRecordForm" onsubmit="saveManualRecord(event)" class="p-6 space-y-4">
                 <div><label class="block text-sm font-bold text-slate-700 mb-1">انتخاب مقرر</label><select id="manualTypistSelect" class="w-full border p-3 rounded-xl bg-white" required></select></div>
+                <div><label class="block text-sm font-bold text-slate-700 mb-1">موضوع کار</label><input type="text" id="manualTitle" class="w-full border p-3 rounded-xl" placeholder="مثال: سال 89 جلسه ۳۰ تا ۶۵" required></div>
                 <div><label class="block text-sm font-bold text-slate-700 mb-1">تعداد کلمات</label><input type="text" inputmode="numeric" id="manualWords" class="w-full border p-3 rounded-xl dir-ltr text-left font-mono" required></div>
                 <div><label class="block text-sm font-bold text-slate-700 mb-1">تعداد صفحات</label><input type="text" inputmode="numeric" id="manualPages" class="w-full border p-3 rounded-xl dir-ltr text-left font-mono" placeholder="0"></div>
-                <div><label class="block text-sm font-bold text-slate-700 mb-1">عنوان گزارش (اختیاری)</label><input type="text" id="manualTitle" class="w-full border p-3 rounded-xl" placeholder="ثبت توسط مدیر"></div>
                 <div class="pt-4 flex gap-3"><button type="submit" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl transition">ثبت گزارش</button><button type="button" onclick="closeModal('manualRecordModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition">انصراف</button></div>
             </form>
         </div>
@@ -522,7 +621,7 @@
         </div>
     </div>
 
-    <!-- Topic Details Modal (مودال مشاهده ریز گزارشات موضوع) -->
+    <!-- Topic Details Modal -->
     <div id="topicDetailsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
             <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
@@ -542,7 +641,8 @@
                             <th class="px-4 py-2.5 font-bold">مقرر</th>
                             <th class="px-4 py-2.5 font-bold">تعداد کلمه</th>
                             <th class="px-4 py-2.5 font-bold">تعداد صفحه</th>
-                            <th class="px-4 py-2.5 font-bold">عنوان جزئی</th>
+                            <th class="px-4 py-2.5 font-bold">عنوان ثبت شده</th>
+                            <th class="px-4 py-2.5 font-bold text-center">ویرایش</th>
                         </tr>
                     </thead>
                     <tbody id="topicDetailsTableBody" class="divide-y divide-slate-100"></tbody>
@@ -570,9 +670,10 @@
     let globalTypists = [];
     let globalReports = [];
     let globalPayments = [];
+    let globalProjects = [];
     let currentRecordFilterTypistId = null;
 
-    // Helper: Normalize Persian/Arabic strings, remove half-spaces & align digits
+    // Normalizer Helpers
     function toEnglishDigits(str) {
         if (str === null || str === undefined) return '';
         const p = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
@@ -587,9 +688,7 @@
     function normalizeSearchText(str) {
         if (!str) return '';
         let s = toEnglishDigits(String(str)).toLowerCase();
-        // Replace Arabic Yeh & Kaf with Persian
         s = s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ه');
-        // Remove ZWNJs (نیم‌فاصله) and extra symbols
         s = s.replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ');
         s = s.replace(/\s+/g, ' ').trim();
         return s;
@@ -706,11 +805,11 @@
     }
 
     function getRecordWordsCount(record) {
-        return Number(record.words_count || record.word_count || 0);
+        return Number(record.words_count || record.quantity || 0);
     }
 
     function getRecordPageCount(record) {
-        return Number(record.page_count || record.pages_count || record.quantity || 0);
+        return Number(record.page_count || 0);
     }
 
     function getRecordDate(record) {
@@ -723,20 +822,43 @@
         return String(record.typist_id) === tid || String(record.person_id) === tid;
     }
 
+    // Insert work record keeping NOT NULL constraints strictly valid
     async function insertWorkRecord(typistId, words, pages, title) {
         const client = getDb();
         if (!client) return { success: false, error: { message: 'ارتباط با پایگاه داده برقرار نشد.' } };
+        
         const nowIso = new Date().toISOString();
-        const payload1 = { typist_id: typistId, words_count: words, page_count: pages, title: title || 'گزارش کارکرد', created_at: nowIso };
-        let { error: err1 } = await client.from('work_records').insert([payload1]);
-        if (!err1) return { success: true };
-        const payload2 = { typist_id: typistId, words_count: words, pages_count: pages, title: title || 'گزارش کارکرد', created_at: nowIso };
-        let { error: err2 } = await client.from('work_records').insert([payload2]);
-        if (!err2) return { success: true };
-        const payload3 = { person_id: typistId, words_count: words, page_count: pages, title: title || 'گزارش کارکرد', created_at: nowIso };
-        let { error: err3 } = await client.from('work_records').insert([payload3]);
-        if (!err3) return { success: true };
-        return { success: false, error: err1 || err2 || err3 };
+        const todayDateOnly = nowIso.split('T')[0];
+        
+        const typist = globalTypists.find(t => String(t.id) === String(typistId));
+        const rateWord = typist ? Number(typist.rate_per_word || typist.default_word_rate || 15) : 15;
+        const ratePage = typist ? Number(typist.page_rate || typist.default_page_rate || 0) : 0;
+        
+        const isWordBased = words > 0 || ratePage === 0;
+        const unitType = isWordBased ? 'کلمه' : 'صفحه';
+        const qty = isWordBased ? words : pages;
+        const unitRate = isWordBased ? rateWord : ratePage;
+        const totalAmount = qty * unitRate;
+
+        const payload = {
+            typist_id: typistId,
+            person_id: typistId,
+            record_date: todayDateOnly,
+            title: title || (typist ? typist.title : 'گزارش کارکرد'),
+            unit_type: unitType,
+            quantity: qty,
+            unit_rate: unitRate,
+            total_amount: totalAmount,
+            words_count: words,
+            page_count: pages,
+            page_rate: ratePage,
+            created_at: nowIso
+        };
+
+        const { error } = await client.from('work_records').insert([payload]);
+        if (!error) return { success: true };
+        console.error('Work record insert error:', error);
+        return { success: false, error };
     }
 
     document.addEventListener('DOMContentLoaded', checkSavedSession);
@@ -827,7 +949,7 @@
         }
     }
 
-    // TYPIST DASHBOARD LOGIC
+    // TYPIST DASHBOARD
     async function fetchTypistData() {
         try {
             const client = getDb();
@@ -841,6 +963,9 @@
             document.getElementById('typistWelcomeName').textContent = getTypistName(t);
             document.getElementById('typistActiveTitle').textContent = t.title || 'موضوعی اختصاص داده نشده است';
             document.getElementById('typistDeliveryDate').textContent = t.delivery_date ? formatJalali(t.delivery_date) : 'تعیین نشده';
+            if (document.getElementById('reportTitleInput')) {
+                document.getElementById('reportTitleInput').value = t.title || '';
+            }
             renderTypistDeadline(t);
             const { data: records, error } = await client.from('work_records').select('*').order('created_at', { ascending: false });
             if (error) throw error;
@@ -897,6 +1022,7 @@
 
     async function submitTypistReport(e) {
         e.preventDefault();
+        const titleInput = document.getElementById('reportTitleInput')?.value?.trim();
         const words = parseInt(toEnglishDigits(document.getElementById('reportWords').value), 10);
         const pages = parseInt(toEnglishDigits(document.getElementById('reportPages').value), 10) || 0;
         if (!words || words <= 0) return showAlert('لطفا تعداد کلمات را معتبر وارد کنید.', true);
@@ -904,7 +1030,8 @@
         if (!t || !t.id) return;
         const nowIso = new Date().toISOString();
         try {
-            const res = await insertWorkRecord(t.id, words, pages, t.title || 'گزارش کارکرد');
+            const reportTitle = titleInput || t.title || 'گزارش کارکرد';
+            const res = await insertWorkRecord(t.id, words, pages, reportTitle);
             if (!res.success) throw new Error(res.error?.message);
             const client = getDb();
             if (client) await client.from('typists').update({ last_report_date: nowIso }).eq('id', t.id);
@@ -958,21 +1085,25 @@
         }
     }
 
-    // ADMIN DASHBOARD LOGIC
+    // ADMIN DASHBOARD
     async function fetchAllDataForAdmin() {
         try {
             const client = getDb();
             if (!client) return;
-            const [typistsRes, recordsRes, paymentsRes] = await Promise.all([
+            const [typistsRes, recordsRes, paymentsRes, projectsRes] = await Promise.all([
                 client.from('typists').select('*').order('created_at', { ascending: false }),
                 client.from('work_records').select('*').order('created_at', { ascending: false }),
-                client.from('payments').select('*')
+                client.from('payments').select('*'),
+                client.from('projects').select('*').order('created_at', { ascending: false })
             ]);
+            
             if (typistsRes.error) throw typistsRes.error;
             if (recordsRes.error) throw recordsRes.error;
+            
             globalTypists = typistsRes.data || [];
             globalReports = recordsRes.data || [];
             globalPayments = paymentsRes.data || [];
+            globalProjects = projectsRes.data || [];
             
             renderAdminStats();
             renderAdminTypistsTable(globalTypists);
@@ -981,6 +1112,7 @@
             renderAdminAggregatedTable(globalTypists);
             populateTopicTypistFilter();
             renderAdminTopicsTable();
+            populateProjectDropdowns();
         } catch (err) {
             showAlert('خطا در بارگیری داده‌های مدیریت.', true);
         }
@@ -1060,7 +1192,7 @@
         });
     }
 
-    // PAYROLL TABLE WITH BULK SETTLEMENT
+    // PAYROLL TABLE
     function renderAdminPayrollTable() {
         const tbody = document.getElementById('adminPayrollTable');
         tbody.innerHTML = '';
@@ -1072,8 +1204,9 @@
             const totalPages = myRecords.reduce((sum, r) => sum + getRecordPageCount(r), 0);
             const wordRate = Number(t.rate_per_word !== undefined && t.rate_per_word !== null ? t.rate_per_word : (t.default_word_rate || 15));
             const pageRate = Number(t.page_rate !== undefined && t.page_rate !== null ? t.page_rate : (t.default_page_rate || 0));
-            const myPayments = globalPayments.filter(p => String(p.typist_id) === String(t.id));
+            const myPayments = globalPayments.filter(p => String(p.typist_id) === String(t.id) || String(p.person_id) === String(t.id));
             const totalPaid = myPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+            
             let grossAmount = 0;
             myRecords.forEach(r => {
                 const w = getRecordWordsCount(r);
@@ -1142,7 +1275,9 @@
             totalAmount += amount;
             paymentsToInsert.push({
                 typist_id: cb.value,
+                person_id: cb.value,
                 amount: amount,
+                payment_date: nowIso.split('T')[0],
                 created_at: nowIso
             });
         });
@@ -1158,7 +1293,7 @@
         }
     }
 
-    // ALL RECORDS TABLE & EXCEL
+    // ALL RECORDS TABLE
     function renderAdminAllRecordsTable(filterTypistId = null) {
         currentRecordFilterTypistId = filterTypistId;
         const tbody = document.getElementById('adminAllRecordsTable');
@@ -1178,11 +1313,16 @@
             tr.innerHTML = `
                 <td class="px-4 py-3 text-xs font-mono dir-ltr text-right">${formatJalali(getRecordDate(r))}</td>
                 <td class="px-4 py-3 font-medium text-slate-800">${typist ? getTypistName(typist) : 'مقرر حذف شده'}</td>
-                <td class="px-4 py-3 text-xs text-indigo-700">${r.title || (typist ? typist.title : '---')}</td>
+                <td class="px-4 py-3 text-xs text-indigo-700 font-bold">${r.title || (typist ? typist.title : '---')}</td>
                 <td class="px-4 py-3 font-bold text-indigo-600 text-xs">${formatNumber(getRecordWordsCount(r))} کلمه</td>
                 <td class="px-4 py-3 text-xs">${formatNumber(getRecordPageCount(r))} صفحه</td>
-                <td class="px-4 py-3 text-center">
-                    <button onclick="deleteWorkRecord('${r.id}')" class="p-1 text-red-600 hover:bg-red-50 rounded"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                <td class="px-4 py-3 text-center flex items-center justify-center gap-1">
+                    <button onclick="openEditRecordModal('${r.id}')" title="ویرایش رکورد" class="p-1 text-indigo-600 hover:bg-indigo-50 rounded">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </button>
+                    <button onclick="deleteWorkRecord('${r.id}')" title="حذف رکورد" class="p-1 text-red-600 hover:bg-red-50 rounded">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -1340,9 +1480,9 @@
     }
 
     // ----------------------------------------------------------------------
-    // 5. TOPIC-BASED REPORTING LOGIC (تب اختصاصی گزارش بر اساس موضوع)
+    // 5. TOPIC & PROJECT REPORTS
     // ----------------------------------------------------------------------
-    let globalGroupedTopics = []; // جهت نگهداری دیتای گروه‌بندی شده برای اکسل، چاپ و مودال
+    let globalGroupedTopics = [];
 
     function populateTopicTypistFilter() {
         const select = document.getElementById('topicsTypistFilter');
@@ -1358,6 +1498,44 @@
         select.value = currentVal;
     }
 
+    function populateProjectDropdowns() {
+        const select = document.getElementById('typistProjectSelect');
+        const container = document.getElementById('projectsListContainer');
+        if (select) {
+            select.innerHTML = '<option value="">(انتخاب یا ورود دستی موضوع)</option>';
+            globalProjects.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.title;
+                opt.textContent = p.title;
+                select.appendChild(opt);
+            });
+        }
+        if (container) {
+            container.innerHTML = '';
+            if (globalProjects.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400">هیچ پروژه‌ای تعریف نشده است.</p>`;
+            } else {
+                globalProjects.forEach(p => {
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-100';
+                    div.innerHTML = `
+                        <span class="text-xs font-bold text-slate-800">${p.title}</span>
+                        <button onclick="deleteProject('${p.id}')" class="text-red-500 hover:text-red-700 p-1 text-xs font-semibold">حذف</button>
+                    `;
+                    container.appendChild(div);
+                });
+            }
+        }
+    }
+
+    function applyProjectTitleToInput() {
+        const select = document.getElementById('typistProjectSelect');
+        const input = document.getElementById('typistProjectTitle');
+        if (select && input && select.value) {
+            input.value = select.value;
+        }
+    }
+
     function getFilteredTopicData() {
         const searchQ = normalizeSearchText(document.getElementById('topicsSearchInput')?.value || '');
         const typistFilter = document.getElementById('topicsTypistFilter')?.value || '';
@@ -1366,11 +1544,8 @@
 
         const fromDate = fromDateStr ? parseDateToJsDate(fromDateStr) : null;
         const toDate = toDateStr ? parseDateToJsDate(toDateStr) : null;
-        if (toDate) {
-            toDate.setHours(23, 59, 59, 999);
-        }
+        if (toDate) toDate.setHours(23, 59, 59, 999);
 
-        // فیلتر اولیه روی گزارشات با حفظ تمام مقادیر عددی
         const filteredRecords = globalReports.filter(r => {
             if (typistFilter && !isRecordBelongsToTypist(r, typistFilter)) return false;
 
@@ -1381,7 +1556,6 @@
             return true;
         });
 
-        // گروه‌بندی هوشمند بر اساس عنوان یکسان‌سازی شده
         const groups = {};
 
         filteredRecords.forEach(r => {
@@ -1389,7 +1563,6 @@
             const rawTitle = (r.title && r.title.trim()) || (typist && typist.title && typist.title.trim()) || 'عمومی / بدون موضوع مشخص';
             const normalizedKey = normalizeSearchText(rawTitle);
 
-            // اعمال فیلتر جستجوی متنی موضوع
             if (searchQ && !normalizedKey.includes(searchQ)) {
                 return;
             }
@@ -1472,10 +1645,14 @@
                 <td class="px-4 py-3 font-black text-emerald-600 text-xs">${formatNumber(g.totalWords)} کلمه</td>
                 <td class="px-4 py-3 font-bold text-slate-700 text-xs">${formatNumber(g.totalPages)} صفحه</td>
                 <td class="px-4 py-3 text-xs font-mono">${lastDateLabel}</td>
-                <td class="px-4 py-3 text-center no-print">
-                    <button onclick="openTopicDetailsModal('${idx}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs px-3 py-1.5 rounded-lg transition font-bold flex items-center gap-1 mx-auto shadow-sm">
+                <td class="px-4 py-3 text-center no-print flex items-center justify-center gap-1.5">
+                    <button onclick="openTopicDetailsModal('${idx}')" title="مشاهده ریز گزارشات" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs px-2.5 py-1.5 rounded-lg transition font-bold flex items-center gap-1 shadow-sm">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                         ریز گزارشات
+                    </button>
+                    <button onclick="openRenameTopicModal('${encodeURIComponent(g.displayTitle)}')" title="تغییر نام در تمام دیتابیس" class="bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs px-2.5 py-1.5 rounded-lg transition font-bold flex items-center gap-1 shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        تغییر نام کلی
                     </button>
                 </td>
             `;
@@ -1502,12 +1679,136 @@
                 <td class="px-4 py-2.5 font-medium text-slate-800 text-xs">${typist ? getTypistName(typist) : 'مقرر نامشخص'}</td>
                 <td class="px-4 py-2.5 font-bold text-indigo-600 text-xs">${formatNumber(getRecordWordsCount(r))} کلمه</td>
                 <td class="px-4 py-2.5 text-xs">${formatNumber(getRecordPageCount(r))} صفحه</td>
-                <td class="px-4 py-2.5 text-xs text-slate-500">${r.title || topic.displayTitle}</td>
+                <td class="px-4 py-2.5 text-xs text-slate-500 font-bold">${r.title || topic.displayTitle}</td>
+                <td class="px-4 py-2.5 text-center">
+                    <button onclick="openEditRecordModal('${r.id}')" class="p-1 text-indigo-600 hover:bg-indigo-50 rounded">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </button>
+                </td>
             `;
             tbody.appendChild(tr);
         });
 
         openModal('topicDetailsModal');
+    }
+
+    // Modal Handlers: Batch Rename Topic across all past records and typists
+    function openRenameTopicModal(encodedTitle) {
+        const title = decodeURIComponent(encodedTitle);
+        document.getElementById('renameOldTopicTitle').value = title;
+        document.getElementById('renameOldTopicDisplay').textContent = title;
+        document.getElementById('renameNewTopicInput').value = title;
+        openModal('renameTopicModal');
+    }
+
+    async function handleBatchRenameTopic(e) {
+        e.preventDefault();
+        const oldTitle = document.getElementById('renameOldTopicTitle').value.trim();
+        const newTitle = document.getElementById('renameNewTopicInput').value.trim();
+
+        if (!newTitle) return showAlert('لطفا عنوان جدید را وارد کنید.', true);
+        if (oldTitle === newTitle) return closeModal('renameTopicModal');
+
+        try {
+            const client = getDb();
+            if (!client) throw new Error('عدم دسترسی به Supabase');
+
+            // 1. Update all work_records with oldTitle
+            const { error: wrErr } = await client.from('work_records').update({ title: newTitle }).eq('title', oldTitle);
+            if (wrErr) throw wrErr;
+
+            // 2. Update typists with oldTitle as active title
+            const { error: tErr } = await client.from('typists').update({ title: newTitle }).eq('title', oldTitle);
+            if (tErr) console.warn('Typist update note:', tErr);
+
+            showAlert(`عنوان «${oldTitle}» با موفقیت در تمام دیتابیس به «${newTitle}» تغییر یافت.`);
+            closeModal('renameTopicModal');
+            closeModal('topicDetailsModal');
+            await fetchAllDataForAdmin();
+        } catch (err) {
+            console.error('Batch rename error:', err);
+            showAlert('خطا در به‌روزرسانی عنوان در دیتابیس.', true);
+        }
+    }
+
+    // Modal Handlers: Edit Single Work Record
+    function openEditRecordModal(id) {
+        const r = globalReports.find(item => String(item.id) === String(id));
+        if (!r) return;
+        document.getElementById('editRecordId').value = r.id;
+        document.getElementById('editRecordTitle').value = r.title || '';
+        document.getElementById('editRecordWords').value = getRecordWordsCount(r);
+        document.getElementById('editRecordPages').value = getRecordPageCount(r);
+        openModal('editRecordModal');
+    }
+
+    async function saveEditRecord(e) {
+        e.preventDefault();
+        const id = document.getElementById('editRecordId').value;
+        const title = document.getElementById('editRecordTitle').value.trim();
+        const words = parseInt(toEnglishDigits(document.getElementById('editRecordWords').value), 10) || 0;
+        const pages = parseInt(toEnglishDigits(document.getElementById('editRecordPages').value), 10) || 0;
+
+        try {
+            const client = getDb();
+            const { error } = await client.from('work_records').update({
+                title: title,
+                words_count: words,
+                page_count: pages,
+                quantity: words > 0 ? words : pages
+            }).eq('id', id);
+
+            if (error) throw error;
+            showAlert('گزارش با موفقیت ویرایش شد.');
+            closeModal('editRecordModal');
+            closeModal('topicDetailsModal');
+            await fetchAllDataForAdmin();
+        } catch (err) {
+            showAlert('خطا در ویرایش رکورد.', true);
+        }
+    }
+
+    // Projects Management
+    function openProjectManagerModal() {
+        populateProjectDropdowns();
+        openModal('projectManagerModal');
+    }
+
+    async function saveNewProject(e) {
+        e.preventDefault();
+        const input = document.getElementById('newProjectTitleInput');
+        const title = input.value.trim();
+        if (!title) return;
+
+        try {
+            const client = getDb();
+            const { error } = await client.from('projects').insert([{
+                title: title,
+                status: 'active',
+                created_at: new Date().toISOString()
+            }]);
+            if (error) throw error;
+            showAlert(`پروژه «${title}» با موفقیت اضافه شد.`);
+            input.value = '';
+            await fetchAllDataForAdmin();
+            populateProjectDropdowns();
+        } catch (err) {
+            showAlert('خطا در ثبت پروژه جدید.', true);
+        }
+    }
+
+    async function deleteProject(id) {
+        if (!confirm('آیا از حذف این پروژه مطمئن هستید؟')) return;
+        try {
+            const client = getDb();
+            const { error } = await client.from('projects').delete().eq('id', id);
+            if (error) throw error;
+            showAlert('پروژه حذف شد.');
+            await fetchAllDataForAdmin();
+            populateProjectDropdowns();
+        } catch (err) {
+            showAlert('خطا در حذف پروژه.', true);
+        }
     }
 
     function resetTopicsFilter() {
@@ -1525,7 +1826,7 @@
             return;
         }
 
-        const headers = ['ردیف', 'موضوع کار / پروژه', 'مقرر(های) همکار', 'تعداد دفعات گزارش', 'مجموع کلمات', 'مجموع صفحات', 'تاریخ آخرین ثبت (شمسی)'];
+        const headers = ['ردیف', 'موضوع کار / جلسه', 'مقرر(های) همکار', 'تعداد دفعات گزارش', 'مجموع کلمات', 'مجموع صفحات', 'تاریخ آخرین ثبت (شمسی)'];
         const rows = [headers];
 
         topicData.forEach((g, index) => {
@@ -1558,7 +1859,7 @@
         window.print();
     }
 
-    // TAB SWITCHER (هماهنگ با ۵ تب)
+    // TAB SWITCHER
     function switchAdminTab(tabName) {
         ['typists', 'payroll', 'records', 'aggregated', 'topics'].forEach(t => {
             const btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
@@ -1586,12 +1887,14 @@
         document.getElementById('typistRateWord').value = '15';
         document.getElementById('typistRatePage').value = '0';
         document.getElementById('typistDeliveryDateInput').value = getTodayJalaliString();
+        populateProjectDropdowns();
         openModal('typistModal');
     }
 
     function openEditTypistModal(id) {
         const t = globalTypists.find(item => String(item.id) === String(id));
         if (!t) return;
+        populateProjectDropdowns();
         document.getElementById('typistModalTitle').textContent = 'ویرایش اطلاعات مقرر';
         document.getElementById('editTypistId').value = t.id;
         document.getElementById('typistFirstName').value = t.first_name || '';
@@ -1751,8 +2054,13 @@
         if (!confirm(`آیا از ثبت پرداخت به مبلغ ${formatNumber(netPayable)} ریال مطمئن هستید؟`)) return;
         try {
             const client = getDb();
+            const nowIso = new Date().toISOString();
             const { error } = await client.from('payments').insert([{
-                typist_id: typistId, amount: netPayable, created_at: new Date().toISOString()
+                typist_id: typistId,
+                person_id: typistId,
+                amount: netPayable,
+                payment_date: nowIso.split('T')[0],
+                created_at: nowIso
             }]);
             if (error) throw error;
             showAlert('تسویه با موفقیت ثبت شد.');
@@ -1899,7 +2207,7 @@
             const myRecords = globalReports.filter(r => isRecordBelongsToTypist(r, t.id));
             const wordRate = Number(t.rate_per_word !== undefined && t.rate_per_word !== null ? t.rate_per_word : (t.default_word_rate || 15));
             const pageRate = Number(t.page_rate !== undefined && t.page_rate !== null ? t.page_rate : (t.default_page_rate || 0));
-            const myPayments = globalPayments.filter(p => String(p.typist_id) === String(t.id));
+            const myPayments = globalPayments.filter(p => String(p.typist_id) === String(t.id) || String(p.person_id) === String(t.id));
             const totalPaid = myPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
             let grossAmount = 0;
             myRecords.forEach(r => {
@@ -1946,6 +2254,7 @@
         try {
             const backupData = {
                 export_date: new Date().toISOString(),
+                projects: globalProjects,
                 typists: globalTypists,
                 work_records: globalReports,
                 payments: globalPayments
