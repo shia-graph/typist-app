@@ -555,38 +555,132 @@
     </div>
 
     <!-- مودال ارسال پیامک -->
-    <div id="smsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50 sticky top-0 z-10">
-                <h3 class="text-base font-black text-slate-800">ارسال پیامک اطلاع‌رسانی</h3>
-                <button onclick="closeModal('smsModal')" class="text-slate-400 hover:text-red-500 transition">✕</button>
+<!-- Enhanced SMS Modal -->
+<div id="smsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh] animate-fadeIn">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 px-6 py-4 text-white flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-white/10 rounded-xl">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg">ارسال پیامک و اطلاع‌رسانی</h3>
+                    <p class="text-xs text-blue-100">ارسال پیامک دسته‌ای با فیلتر هوشمند مخاطبان و قالب‌های آماده</p>
+                </div>
             </div>
-            <div class="p-6 space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">فیلتر گیرندگان</label>
-                    <select id="smsTargetSelect" onchange="renderSmsChecklist()" class="w-full border p-3 rounded-2xl bg-white text-xs">
-                        <option value="all">همه مقرر‌های فعال</option>
-                        <option value="overdue">مقرر‌های دارای تاخیر در گزارش</option>
-                    </select>
+            <button onclick="closeSmsModal()" class="text-white/80 hover:text-white hover:bg-white/10 p-2 rounded-lg transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 overflow-y-auto space-y-5 text-sm text-slate-700">
+            
+            <!-- بخش ۱: انتخاب دسته‌بندی و قالب پیامک -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between">
+                    <label class="font-bold text-slate-800 flex items-center gap-2">
+                        <span>📝 دسته‌بندی و قالب پیامک:</span>
+                    </label>
+                    <span class="text-xs text-slate-500">انتخاب متن‌های از پیش آماده</span>
                 </div>
-                <div>
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="block text-xs font-bold text-slate-700">انتخاب افراد (<span id="selectedSmsCount" class="text-indigo-600 font-mono">0</span> نفر)</label>
-                        <button type="button" onclick="toggleAllSmsCheckboxes()" class="text-[11px] text-indigo-600 hover:underline font-bold">انتخاب / لغو همه</button>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">دسته‌بندی پیام:</label>
+                        <select id="smsCategorySelect" onchange="onSmsCategoryChange()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-blue-500">
+                            <option value="custom">✍️ متن دلخواه و آزاد</option>
+                            <option value="finance">💳 امور مالی و تسویه دستمزد</option>
+                            <option value="deadline">⏰ یادآوری مهلت تحویل فایل</option>
+                            <option value="project">🚀 تخصیص کار و پروژه جدید</option>
+                            <option value="general">📢 اطلاعیه عمومی و تعطیلات</option>
+                        </select>
                     </div>
-                    <div id="smsChecklistContainer" class="max-h-44 overflow-y-auto border border-slate-200 rounded-2xl p-3 space-y-2 bg-slate-50 text-xs"></div>
+
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">قالب آماده:</label>
+                        <select id="smsTemplateSelect" onchange="applySmsTemplate()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-blue-500" disabled>
+                            <option value="">-- ابتدا دسته‌بندی را انتخاب کنید --</option>
+                        </select>
+                    </div>
                 </div>
+
+                <!-- تگ‌های هوشمند -->
+                <div class="flex items-center gap-2 pt-1">
+                    <span class="text-xs text-slate-500">تگ‌های متغیر:</span>
+                    <button type="button" onclick="insertSmsTag('{نام}')" class="px-2 py-1 bg-white border border-blue-200 text-blue-700 rounded-md text-xs hover:bg-blue-50 transition font-mono">+ {نام}</button>
+                    <button type="button" onclick="insertSmsTag('{طلب}')" class="px-2 py-1 bg-white border border-emerald-200 text-emerald-700 rounded-md text-xs hover:bg-emerald-50 transition font-mono">+ {طلب}</button>
+                </div>
+
+                <!-- Textarea -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">متن پیامک</label>
-                    <textarea id="smsText" rows="3" class="w-full border p-3 rounded-2xl resize-none text-xs outline-none focus:ring-2 focus:ring-indigo-500" placeholder="متن پیامک..."></textarea>
+                    <textarea id="smsMessageText" rows="4" oninput="updateSmsCharCount()" placeholder="متن پیامک خود را اینجا بنویسید..." class="w-full bg-white border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                    <div class="flex justify-between items-center text-xs text-slate-500 mt-1 px-1">
+                        <span id="smsCharCount">تعداد کاراکتر: ۰ (۱ پیامک فارسی)</span>
+                        <span class="text-slate-400">تگ {نام} با نام واقعی هر مقرر جایگزین می‌شود</span>
+                    </div>
                 </div>
-                <div class="pt-2 space-y-2">
-                    <button onclick="sendSmsAction()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-2xl transition text-xs shadow-sm">ارسال از طریق اپ پیامک</button>
-                    <button onclick="copySmsNumbers()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-2xl transition text-xs">کپی شماره‌ها جهت پنل پیامک</button>
+            </div>
+
+            <!-- بخش ۲: فیلتر و انتخاب گیرندگان -->
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="font-bold text-slate-800 flex items-center gap-2">
+                        <span>👥 گیرندگان پیامک:</span>
+                        <span id="smsSelectedCount" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold">۰ نفر انتخاب شده</span>
+                    </label>
+
+                    <!-- فیلتر دسته‌بندی گیرندگان -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-500">فیلتر مخاطبان:</span>
+                        <select id="smsRecipientFilter" onchange="filterSmsRecipients()" class="bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:ring-2 focus:ring-blue-500">
+                            <option value="all">همه مقررها</option>
+                            <option value="active" selected>🟢 فقط مقررهای فعال</option>
+                            <option value="in_progress">🟡 دارای پروژه در حال انجام</option>
+                            <option value="has_balance">💰 دارای طلب / تسویه نشده</option>
+                            <option value="archived">📦 مقررهای بایگانی شده</option>
+                        </select>
+                    </div>
                 </div>
+
+                <!-- جستجو و چک‌باکس انتخاب همه -->
+                <div class="flex items-center gap-2">
+                    <input type="text" id="smsRecipientSearch" oninput="filterSmsRecipients()" placeholder="🔍 جستجوی نام یا شماره مقرر..." class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    <button type="button" onclick="toggleSelectAllSmsRecipients()" id="smsToggleAllBtn" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition">
+                        انتخاب همه
+                    </button>
+                </div>
+
+                <!-- لیست چک‌باکس مخاطبان -->
+                <div id="smsRecipientsList" class="max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-1 bg-slate-50/50">
+                    <!-- به صورت داینامیک توسط JS پر می‌شود -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex flex-wrap justify-between items-center gap-3">
+            <button onclick="copySmsNumbers()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                کپی شماره‌های انتخابی
+            </button>
+
+            <div class="flex items-center gap-2">
+                <button onclick="closeSmsModal()" class="px-4 py-2 border border-slate-300 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-100 transition">
+                    انصراف
+                </button>
+                <button onclick="submitSendSms()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-blue-500/30 transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    ارسال پیامک‌ها
+                </button>
             </div>
         </div>
+
     </div>
+</div>
 
     <!-- مودال ویرایش پروفایل خود توسط مقرر -->
     <div id="typistSelfProfileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
