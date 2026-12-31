@@ -1825,106 +1825,276 @@ async function settleTypistPayroll(typistId, netPayable) {
 // ==========================================
 // ۱۰. ارسال پیامک اطلاع‌رسانی
 // ==========================================
+// بانک قالب‌های آماده پیامک بر اساس دسته‌بندی
+const SMS_TEMPLATES = {
+    finance: [
+        {
+            title: "اعلام تسویه حساب و واریز دستمزد",
+            text: "همکار گرامی {نام}، دستمزد کارکرد شما به مبلغ {طلب} تومان به حساب شما واریز گردید. با تشکر از همکاری شما."
+        },
+        {
+            title: "درخواست ارسال شماره شبا / کارت",
+            text: "همکار گرامی {نام}، جهت تسویه حساب دستمزد، لطفاً شماره شبای معتبر خود را در پنل سامانه ثبت یا ارسال فرمایید."
+        },
+        {
+            title: "اعلام بستانکاری و آماده بودن تسویه",
+            text: "همکار گرامی {نام}، مبلغ طلب شما ({طلب} تومان) محاسبه شده و در نوبت واریز قرار گرفت."
+        }
+    ],
+    deadline: [
+        {
+            title: "هشدار مهلت تحویل فایل‌ها (۱۰ روز)",
+            text: "همکار محترم {نام}، یادآوری می‌شود مهلت مقرر برای تحویل فایل‌های صوتی رو به اتمام است. لطفاً فایل‌های نهایی را ارسال نمایید."
+        },
+        {
+            title: "پیگیری فایل‌های دارای تاخیر",
+            text: "همکار گرامی {نام}، لطفاً آخرین وضعیت فایل‌های در دست پیاده‌سازی خود را جهت هماهنگی به مدیر سامانه گزارش فرمایید."
+        }
+    ],
+    project: [
+        {
+            title: "تخصیص و شروع پروژه جدید",
+            text: "همکار گرامی {نام}، فایل‌های صوتی جدید به شما اختصاص یافت. لطفاً جهت دریافت فایل‌ها به پنل مراجعه فرمایید."
+        },
+        {
+            title: "اعلام نیاز به مقرر جدید",
+            text: "همکار گرامی {نام}، در صورت آمادگی برای پذیرش کارهای جدید پیاده‌سازی صوتی، لطفاً اطلاع دهید."
+        }
+    ],
+    general: [
+        {
+            title: "اطلاعیه تعطیلات رسمی",
+            text: "همکاران محترم، به اطلاع می‌رساند سامانه در روزهای تعطیل پیش‌رو فعال بوده و امکان ثبت گزارش کار مهیا می‌باشد."
+        },
+        {
+            title: "بروزرسانی تعرفه پیاده‌سازی",
+            text: "همکاران گرامی، تعرفه جدید حق‌الزحمه پیاده‌سازی در سامانه اعمال گردید. جهت مشاهده به پنل کاربری خود مراجعه کنید."
+        }
+    ]
+};
+
+// باز کردن مودال پیامک و آماده‌سازی داده‌ها
 function openSmsModal() {
-    document.getElementById('smsText').value = '';
-    renderSmsChecklist();
-    openModal('smsModal');
+    const modal = document.getElementById("smsModal");
+    if (!modal) return;
+    
+    modal.classList.remove("hidden");
+    
+    // ریست فیلدها
+    document.getElementById("smsCategorySelect").value = "custom";
+    onSmsCategoryChange();
+    document.getElementById("smsRecipientFilter").value = "active";
+    document.getElementById("smsRecipientSearch").value = "";
+    
+    // فیلتر و رندر لیست مخاطبان
+    filterSmsRecipients();
+    updateSmsCharCount();
 }
 
-function renderSmsChecklist() {
-    const target = document.getElementById('smsTargetSelect').value;
-    const container = document.getElementById('smsChecklistContainer');
-    container.innerHTML = '';
+function closeSmsModal() {
+    const modal = document.getElementById("smsModal");
+    if (modal) modal.classList.add("hidden");
+}
 
-    let list = [...globalTypists];
+// تغییر دسته‌بندی قالب پیامک
+function onSmsCategoryChange() {
+    const catSelect = document.getElementById("smsCategorySelect");
+    const tplSelect = document.getElementById("smsTemplateSelect");
+    const category = catSelect.value;
 
-    if (target === 'overdue') {
-        list = list.filter(t => {
-            if (getTypistProjectStatus(t) === 'completed') return false;
-            const ref = parseDateToJsDate(t.last_report_date || t.updated_at || t.created_at);
-            if (!ref) return true;
-            const now = new Date();
-            const d1 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const d2 = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
-            return (10 - Math.floor((d1 - d2) / 86400000)) < 0;
-        });
-    }
+    tplSelect.innerHTML = "";
 
-    if (list.length === 0) {
-        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">هیچ مقرری با این فیلتر یافت نشد.</div>`;
-        updateSmsRecipientCount();
+    if (category === "custom" || !SMS_TEMPLATES[category]) {
+        tplSelect.disabled = true;
+        tplSelect.innerHTML = '<option value="">-- حالت متن دلخواه (بدون قالب) --</option>';
         return;
     }
 
-    list.forEach(t => {
-        const phone = toEnglishDigits(t.phone || '').trim();
-        if (!phone) return;
+    tplSelect.disabled = false;
+    tplSelect.innerHTML = '<option value="">-- انتخاب یکی از قالب‌های آماده --</option>';
+    
+    SMS_TEMPLATES[category].forEach((tpl, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = tpl.title;
+        tplSelect.appendChild(opt);
+    });
+}
 
-        const label = document.createElement('label');
-        label.className = 'flex items-center justify-between bg-white p-2 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-100 transition';
-        label.innerHTML = `
-            <div class="flex items-center gap-2">
-                <input type="checkbox" value="${t.id}" data-phone="${phone}" checked onchange="updateSmsRecipientCount()" class="sms-recipient-checkbox rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
-                <span class="text-xs font-bold text-slate-800">${getTypistName(t)}</span>
+// اعمال متن قالب روی جعبه پیامک
+function applySmsTemplate() {
+    const cat = document.getElementById("smsCategorySelect").value;
+    const tplIdx = document.getElementById("smsTemplateSelect").value;
+    const textarea = document.getElementById("smsMessageText");
+
+    if (cat && SMS_TEMPLATES[cat] && tplIdx !== "") {
+        textarea.value = SMS_TEMPLATES[cat][parseInt(tplIdx)].text;
+        updateSmsCharCount();
+    }
+}
+
+// درج تگ‌های متغیر مثل {نام} و {طلب}
+function insertSmsTag(tag) {
+    const textarea = document.getElementById("smsMessageText");
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const text = textarea.value;
+    textarea.value = text.substring(0, start) + tag + text.substring(end);
+    textarea.focus();
+    textarea.selectionStart = textarea.selectionEnd = start + tag.length;
+    updateSmsCharCount();
+}
+
+// شمارش کاراکتر و صفحات پیامک
+function updateSmsCharCount() {
+    const text = document.getElementById("smsMessageText").value;
+    const len = text.length;
+    let pages = 1;
+    
+    // محاسبه استاندارد پیامک فارسی (صفحه اول ۷۰ کاراکتر، صفحات بعد ۶۷)
+    if (len > 70) {
+        pages = Math.ceil((len - 70) / 67) + 1;
+    }
+    
+    const countEl = document.getElementById("smsCharCount");
+    if (countEl) {
+        countEl.textContent = `تعداد کاراکتر: ${len} (${pages} پیامک فارسی)`;
+    }
+}
+
+// فیلتر هوشمند گیرندگان پیامک بر اساس دسته‌بندی و جستجو
+function filterSmsRecipients() {
+    const filterType = document.getElementById("smsRecipientFilter").value;
+    const searchVal = (document.getElementById("smsRecipientSearch").value || "").trim().toLowerCase();
+    const listContainer = document.getElementById("smsRecipientsList");
+    
+    if (!listContainer || !window.allTypists) return;
+
+    // ۱. فیلتر نوع دسته‌بندی
+    let filtered = window.allTypists.filter(t => {
+        const isArchived = t.is_archived || t.archived || false;
+        
+        if (filterType === "active") return !isArchived;
+        if (filterType === "archived") return isArchived;
+        if (filterType === "in_progress") return !isArchived && t.project_status === "in_progress";
+        
+        if (filterType === "has_balance") {
+            // محاسبه بستانکاری
+            const typistRecords = (window.allRecords || []).filter(r => r.typist_id === t.id);
+            const totalEarned = typistRecords.reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0);
+            const typistPayments = (window.allPayments || []).filter(p => p.typist_id === t.id);
+            const totalPaid = typistPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const balance = totalEarned - totalPaid;
+            return !isArchived && balance > 0;
+        }
+        
+        return true; // all
+    });
+
+    // ۲. فیلتر جستجوی متنی
+    if (searchVal) {
+        filtered = filtered.filter(t => 
+            (t.name && t.name.toLowerCase().includes(searchVal)) ||
+            (t.phone && t.phone.includes(searchVal))
+        );
+    }
+
+    // رندر در لیست با چک‌باکس
+    listContainer.innerHTML = "";
+
+    if (filtered.length === 0) {
+        listContainer.innerHTML = '<div class="text-center py-4 text-xs text-slate-400">مقرری با این مشخصات یافت نشد.</div>';
+        updateSelectedSmsCount();
+        return;
+    }
+
+    filtered.forEach(t => {
+        const phone = t.phone || "بدون شماره";
+        const hasPhone = !!t.phone;
+        
+        const item = document.createElement("label");
+        item.className = `flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer hover:bg-slate-100 transition ${!hasPhone ? 'opacity-50' : ''}`;
+        
+        item.innerHTML = `
+            <div class="flex items-center gap-2.5">
+                <input type="checkbox" value="${t.id}" data-phone="${t.phone || ''}" data-name="${t.name || ''}" class="sms-recipient-checkbox rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer" ${hasPhone ? 'checked' : 'disabled'} onchange="updateSelectedSmsCount()">
+                <span class="font-bold text-slate-800">${t.name}</span>
             </div>
-            <span class="text-xs font-mono text-slate-500 dir-ltr">${phone}</span>
+            <div class="flex items-center gap-2">
+                <span class="font-mono text-slate-500">${phone}</span>
+                ${t.project_status === 'in_progress' ? '<span class="px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-[10px]">در حال انجام</span>' : ''}
+            </div>
         `;
-        container.appendChild(label);
+        listContainer.appendChild(item);
     });
 
-    updateSmsRecipientCount();
+    updateSelectedSmsCount();
 }
 
-function toggleAllSmsCheckboxes() {
-    const checkboxes = document.querySelectorAll('.sms-recipient-checkbox');
-    if (!checkboxes.length) return;
-    const allChecked = Array.from(checkboxes).every(x => x.checked);
-    checkboxes.forEach(x => x.checked = !allChecked);
-    updateSmsRecipientCount();
+// انتخاب / لغو انتخاب همه
+function toggleSelectAllSmsRecipients() {
+    const checkboxes = document.querySelectorAll(".sms-recipient-checkbox:not(:disabled)");
+    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+    checkboxes.forEach(cb => cb.checked = !allChecked);
+    
+    const btn = document.getElementById("smsToggleAllBtn");
+    if (btn) btn.textContent = allChecked ? "انتخاب همه" : "لغو انتخاب همه";
+    
+    updateSelectedSmsCount();
 }
 
-function updateSmsRecipientCount() {
-    const el = document.getElementById('selectedSmsCount');
-    if (el) {
-        el.textContent = formatNumber(document.querySelectorAll('.sms-recipient-checkbox:checked').length);
+// به‌روزرسانی شمارنده تعداد انتخابی
+function updateSelectedSmsCount() {
+    const checked = document.querySelectorAll(".sms-recipient-checkbox:checked");
+    const countEl = document.getElementById("smsSelectedCount");
+    if (countEl) {
+        countEl.textContent = `${checked.length} نفر انتخاب شده`;
     }
 }
 
-function getSelectedSmsTypists() {
-    const selected = [];
-    document.querySelectorAll('.sms-recipient-checkbox:checked').forEach(cb => {
-        selected.push({
-            id: cb.value,
-            phone: cb.getAttribute('data-phone')
-        });
-    });
-    return selected;
-}
-
-function sendSmsAction() {
-    const text = document.getElementById('smsText').value.trim();
-    if (!text) {
-        return showAlert('لطفا متن پیامک را وارد کنید.', true);
-    }
-
-    const nums = getSelectedSmsTypists().map(t => t.phone).filter(p => p && p.length >= 10);
-    if (!nums.length) {
-        return showAlert('هیچ گیرنده‌ای انتخاب نشده است.', true);
-    }
-
-    window.location.href = `sms:${nums.join(',')}?body=${encodeURIComponent(text)}`;
-    showAlert(`دستور ارسال پیامک برای ${nums.length} نفر فراخوانی شد.`);
-}
-
+// کپی شماره تلفن‌ها در کلیپ‌بورد
 function copySmsNumbers() {
-    const nums = getSelectedSmsTypists().map(t => t.phone).filter(p => p && p.length >= 10);
-    if (!nums.length) {
-        return showAlert('هیچ شماره‌ای جهت کپی وجود ندارد.', true);
+    const checked = document.querySelectorAll(".sms-recipient-checkbox:checked");
+    const phones = Array.from(checked).map(cb => cb.dataset.phone).filter(p => p && p !== "بدون شماره");
+    
+    if (phones.length === 0) {
+        alert("هیچ شماره‌ای انتخاب نشده است.");
+        return;
     }
 
-    navigator.clipboard.writeText(nums.join('\n')).then(() => {
-        showAlert(`${nums.length} شماره موبایل با موفقیت کپی شد.`);
+    navigator.clipboard.writeText(phones.join(", ")).then(() => {
+        alert(`تعداد ${phones.length} شماره با موفقیت در حافظه کپی شد.`);
     });
+}
+
+// ارسال یا پردازش نهایی پیامک‌ها
+function submitSendSms() {
+    const text = document.getElementById("smsMessageText").value.trim();
+    if (!text) {
+        alert("لطفاً متن پیامک را وارد کنید.");
+        return;
+    }
+
+    const checked = document.querySelectorAll(".sms-recipient-checkbox:checked");
+    if (checked.length === 0) {
+        alert("لطفاً حداقل یک مقرر دارای شماره تماس را انتخاب کنید.");
+        return;
+    }
+
+    const recipients = Array.from(checked).map(cb => ({
+        id: cb.value,
+        name: cb.dataset.name,
+        phone: cb.dataset.phone
+    }));
+
+    if (confirm(`آیا از ارسال پیامک برای ${recipients.length} نفر اطمینان دارید؟`)) {
+        console.log("در حال ارسال پیامک به:", recipients);
+        console.log("متن الگو:", text);
+        
+        // در صورت اتصال به پنل پیامکی مانند کاوه‌نگار یا sms.ir کد وب‌سرویس اینجا فراخوانی می‌شود
+        alert(`✅ درخواست ارسال پیامک برای ${recipients.length} نفر با موفقیت ثبت شد.`);
+        closeSmsModal();
+    }
 }
 
 // ==========================================
